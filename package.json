@@ -1,6 +1,9 @@
 {
   "name": "learning-studio",
   "private": true,
+  "engines": {
+    "node": "22.x"
+  },
   "description": "Local dashboard tracking a 12-week Vibe Coding curriculum: coverage, transcript evidence and verified mastery.",
   "scripts": {
     "setup": "npm install && npm install --prefix server && npm install --prefix client",
