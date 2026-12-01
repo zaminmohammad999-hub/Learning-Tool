@@ -153,7 +153,8 @@ export async function syncCalendar({ now = new Date(), actor = 'calendar-sync' }
     let i = 0;
     for (const r of rows) {
       if (['title', 'transcript', 'user'].includes(r.assigned_by)) continue;
-      if (r.starts_at > nowIsoStr) {
+      // A lesson that is happening right now still counts as upcoming, so it keeps its lesson.
+      if (r.ends_at > nowIsoStr) {
         const lid = planned[i++] || null;
         setLesson.run(lid, lid ? 'sequence' : null, r.id);
         r.lesson_id = lid;
