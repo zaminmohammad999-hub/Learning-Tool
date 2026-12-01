@@ -8,9 +8,9 @@ client/dist/
 !.env.example
 
 # Private learner data: databases, backups and exports contain tutoring transcripts
-data/db/
+
 data/backups/
-*.sqlite
+
 *.sqlite-wal
 *.sqlite-shm
 command-centre-export-*.json
