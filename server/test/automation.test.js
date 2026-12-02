@@ -729,3 +729,35 @@ test('credit: every API call is costed, a low balance warns once, and running ou
   assert.equal(toasts.filter((x) => /run out/.test(x.title)).length, 1);
   assert.ok((await request(app).get('/api/automation/status')).body.credit.low);
 });
+
+test('a Loom video for homework makes its objectives Demonstrated and 100% done, but only the tutor completes the homework', async () => {
+  const { app } = await makeApp();
+  const { runLessonReview, getLessonReview } = await import('../src/services/lessonReview.js');
+  const { useExternalAnswers } = await import('../src/services/aiClient.js');
+  await request(app).patch('/api/settings').send({ tutor_name: 'Fariha' }).expect(200);
+  const t = (await request(app).post('/api/transcripts').send({ text: URDU, filename: 'transcript_20261130_160000.md', session: { session_date: '2026-11-30', lesson_ids: ['L06'] } }).expect(201)).body;
+  assert.ok(t.id);
+  try {
+    // The transcript only showed this objective as discussed (35%).
+    useExternalAnswers({ review: { objectives: [{ exercise_id: 'D2-C2-E2', coverage: 'discussed', score: 35, summary: 'Talked through.', evidence_segment: null }], overall_score: 35, overall_summary: 's', went_well: [], tutor_perspective: { positives: [], concerns: [], questions: [], analysis: '' }, homework_reviews: [] } });
+    await runLessonReview('L06', 'test');
+  } finally {
+    useExternalAnswers(null);
+  }
+  const before = getLessonReview('L06').objectives.find((o) => o.exercise_id === 'D2-C2-E2');
+  assert.equal(before.score, 35);
+  const hw = (await request(app).post('/api/homework').send({ description: 'Show cloning a repo', lesson_id: 'L06' }).expect(201)).body;
+  const sub = (await request(app).post(`/api/homework/${hw.id}/submit`).send({ url: 'https://www.loom.com/share/abc', exercise_ids: ['D2-C2-E2'] }).expect(200)).body;
+  assert.equal(sub.review_status, 'submitted', 'not complete until the tutor approves');
+  assert.equal(sub.status, 'open');
+  const after = getLessonReview('L06').objectives.find((o) => o.exercise_id === 'D2-C2-E2');
+  assert.equal(after.score, 100);
+  assert.equal(after.coverage, 'demonstrated');
+  const ex = (await request(app).get('/api/lessons/L06')).body.exercises.find((e) => e.id === 'D2-C2-E2');
+  assert.equal(ex.status, 'demonstrated');
+  // Re-submitting a new link does not duplicate the evidence.
+  await request(app).post(`/api/homework/${hw.id}/submit`).send({ url: 'https://www.loom.com/share/def' }).expect(200);
+  const n = getDb().prepare("SELECT COUNT(*) n FROM exercise_evidence WHERE exercise_id = 'D2-C2-E2' AND source = 'manual'").get().n;
+  assert.equal(n, 1);
+  await request(app).post(`/api/homework/${hw.id}/submit`).send({ url: 'ftp://nope', exercise_ids: ['NOT-AN-EXERCISE'] }).expect(400);
+});

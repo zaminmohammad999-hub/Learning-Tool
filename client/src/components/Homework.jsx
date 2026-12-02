@@ -1,9 +1,27 @@
 import { useState } from 'react';
 import { api } from '../api.js';
-import { useAction } from '../hooks.js';
+import { useAction, useApi } from '../hooks.js';
 import { Badge, ErrorBox } from './ui.jsx';
 
 const METHOD = { loom: 'watched your Loom video', live: 'saw it done live', transcript: 'approved it in a recorded lesson', before_approval_existed: 'marked done' };
+
+/** Which of the lesson's objectives the Loom video shows. Those become Demonstrated and 100% done. */
+function ObjectivePicker({ lessonId, selected, setSelected }) {
+  const { data } = useApi(`/lessons/${lessonId}`);
+  const objectives = data?.exercises?.filter((e) => e.is_canonical) || [];
+  if (!objectives.length) return null;
+  const toggle = (id) => setSelected(selected.includes(id) ? selected.filter((x) => x !== id) : [...selected, id]);
+  return (
+    <div className="stack" style={{ gap: 2 }}>
+      <span className="faint" style={{ fontSize: '0.8rem' }}>Which objectives does this video show? They become Demonstrated and 100% done once you submit.</span>
+      {objectives.map((e) => (
+        <label key={e.id} className="row" style={{ fontSize: '0.85rem', gap: 6 }}>
+          <input type="checkbox" checked={selected.includes(e.id)} onChange={() => toggle(e.id)} /> {e.description}
+        </label>
+      ))}
+    </div>
+  );
+}
 
 export function homeworkState(h) {
   switch (h.review_status) {
@@ -27,6 +45,7 @@ export function HomeworkItem({ h, tutor = 'Fariha', onChange }) {
   const [mode, setMode] = useState(null); // 'submit' | 'approve'
   const [url, setUrl] = useState(h.submission_url || '');
   const [note, setNote] = useState('');
+  const [shown, setShown] = useState(h.exercise_ids || []);
   const st = homeworkState(h);
   const done = (p) =>
     act.run(async () => {
@@ -62,11 +81,14 @@ export function HomeworkItem({ h, tutor = 'Fariha', onChange }) {
         </div>
       )}
       {mode === 'submit' && (
-        <div className="row" style={{ gap: 6, marginTop: 6 }}>
-          <input type="url" placeholder="https://www.loom.com/share/…" value={url} onChange={(e) => setUrl(e.target.value)} style={{ flex: 1, minWidth: 180 }} aria-label="Loom link" />
-          <button className="btn small primary" disabled={act.busy || !url.trim()} onClick={() => done(() => api.post(`/homework/${h.id}/submit`, { url: url.trim() }))}>
-            Submit
-          </button>
+        <div className="stack" style={{ marginTop: 6 }}>
+          {h.lesson_id && <ObjectivePicker lessonId={h.lesson_id} selected={shown} setSelected={setShown} />}
+          <div className="row" style={{ gap: 6 }}>
+            <input type="url" placeholder="https://www.loom.com/share/…" value={url} onChange={(e) => setUrl(e.target.value)} style={{ flex: 1, minWidth: 180 }} aria-label="Loom link" />
+            <button className="btn small primary" disabled={act.busy || !url.trim()} onClick={() => done(() => api.post(`/homework/${h.id}/submit`, { url: url.trim(), exercise_ids: shown }))}>
+              Submit
+            </button>
+          </div>
         </div>
       )}
       {mode === 'approve' && (

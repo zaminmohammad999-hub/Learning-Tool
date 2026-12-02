@@ -322,7 +322,7 @@ const homeworkSchema = z.object({
 api.get('/homework', (req, res) => res.json(feedback.listHomework()));
 api.post('/homework', (req, res) => res.status(201).json(feedback.createHomework(parse(homeworkSchema, req.body), actorOf(req))));
 api.post('/homework/:id/submit', (req, res) => {
-  const body = parse(z.object({ url: z.string().trim().max(2000).optional(), note: z.string().max(4000).optional() }), req.body || {});
+  const body = parse(z.object({ url: z.string().trim().max(2000).optional(), note: z.string().max(4000).optional(), exercise_ids: z.array(exerciseId).max(20).optional() }), req.body || {});
   res.json(feedback.submitHomework(id(req), body, actorOf(req)));
 });
 api.post('/homework/:id/review', (req, res) => {

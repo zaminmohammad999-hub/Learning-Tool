@@ -127,5 +127,17 @@ export function getLessonReview(lessonId) {
   const review = parseJson(r.review_json, {});
   const desc = new Map(db().prepare('SELECT id, description FROM practical_exercises').all().map((e) => [e.id, e.description]));
   review.objectives = (review.objectives || []).map((o) => ({ ...o, description: desc.get(o.exercise_id) || '' }));
+  // An objective shown in a submitted Loom video is Demonstrated and 100% covered, whatever the transcript showed.
+  const loom = new Set(
+    db().prepare("SELECT DISTINCT exercise_id FROM exercise_evidence WHERE source = 'manual' AND note LIKE 'Loom video submitted%'").all().map((e) => e.exercise_id)
+  );
+  let overridden = false;
+  review.objectives = review.objectives.map((o) => {
+    if (!loom.has(o.exercise_id)) return o;
+    overridden = true;
+    const keep = o.coverage === 'independently_completed';
+    return { ...o, coverage: keep ? o.coverage : 'demonstrated', score: 100, from_loom: true, summary: `${o.summary ? `${o.summary} ` : ''}Shown in a Loom video, so this objective counts as 100% done.` };
+  });
+  if (overridden && review.objectives.length) review.overall_score = Math.round(review.objectives.reduce((s, o) => s + o.score, 0) / review.objectives.length);
   return { id: r.id, lesson_id: r.lesson_id, model: r.model, created_at: r.created_at, transcript_ids: r.transcript_ids.split(',').map(Number), usage: parseJson(r.usage_json), ...review };
 }

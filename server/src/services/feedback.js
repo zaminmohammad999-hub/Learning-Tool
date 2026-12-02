@@ -1,5 +1,5 @@
 import { getDb, nowIso, tx } from '../db/connection.js';
-import { HttpError, notFound, audit, parseJson, listAudit } from './common.js';
+import { HttpError, notFound, audit, parseJson, listAudit, STATUS_RANK } from './common.js';
 
 const db = () => getDb();
 const FIELDS = ['session_id', 'lesson_id', 'feedback_date', 'author', 'strengths', 'weaknesses', 'misunderstandings', 'corrections', 'confidence', 'practiced', 'homework', 'next_priorities', 'tutor_questions', 'analysis'];
@@ -109,16 +109,48 @@ export const HOMEWORK_REVIEW = ['not_submitted', 'submitted', 'approved', 'chang
 export const APPROVAL_METHODS = ['loom', 'live', 'transcript'];
 
 /** Mohammad hands in a homework task, usually as a Loom video link, for the tutor to check. */
-export function submitHomework(id, { url, note }, actor) {
+/**
+ * Uploading a Loom video for a homework task counts as demonstrating the objectives it is linked to:
+ * each one becomes Demonstrated (or stays higher) with coverage confirmed, and scores 100% on the lesson
+ * page. This does not depend on what a transcript showed, and it is separate from Fariha's approval,
+ * which is still what completes the homework itself.
+ */
+export const LOOM_NOTE = (homeworkId) => `Loom video submitted for homework #${homeworkId}`;
+function applyLoomEvidence(homeworkId, exerciseIds, url, actor) {
+  const now = nowIso();
+  for (const exId of exerciseIds) {
+    const note = LOOM_NOTE(homeworkId);
+    const existing = db().prepare("SELECT id FROM exercise_evidence WHERE exercise_id = ? AND source = 'manual' AND note = ?").get(exId, note);
+    if (existing) db().prepare('UPDATE exercise_evidence SET snippet = ?, updated_at = ? WHERE id = ?').run(url || null, now, existing.id);
+    else
+      db()
+        .prepare(
+          "INSERT INTO exercise_evidence (exercise_id, source, category, snippet, note, approved_by, created_at, updated_at) VALUES (?, 'manual', 'demonstrated', ?, ?, 'user', ?, ?)"
+        )
+        .run(exId, url || null, note, now, now);
+    const prog = db().prepare('SELECT status, coverage_confirmed FROM exercise_progress WHERE exercise_id = ?').get(exId);
+    if (!prog) continue;
+    const next = (STATUS_RANK[prog.status] ?? 0) >= STATUS_RANK.demonstrated ? prog.status : 'demonstrated';
+    db().prepare('UPDATE exercise_progress SET status = ?, coverage_confirmed = 1, updated_at = ? WHERE exercise_id = ?').run(next, now, exId);
+    audit('exercise_progress', exId, 'loom_submitted', { status: prog.status, coverage_confirmed: prog.coverage_confirmed }, { status: next, coverage_confirmed: 1, homework_id: homeworkId }, actor);
+  }
+}
+
+export function submitHomework(id, { url, note, exercise_ids }, actor) {
   const before = db().prepare('SELECT * FROM homework WHERE id = ?').get(id);
   if (!before) throw notFound(`Homework ${id}`);
   if (before.review_status === 'approved') throw new HttpError(409, 'This homework is already approved.');
   if (url && !/^https?:\/\/\S+$/i.test(url)) throw new HttpError(400, 'The link must start with http:// or https://');
-  db()
-    .prepare("UPDATE homework SET review_status = 'submitted', submission_url = ?, submission_note = ?, submitted_at = ? WHERE id = ?")
-    .run(url || null, note || null, nowIso(), id);
-  audit('homework', id, 'submitted', { review_status: before.review_status }, { url, note }, actor);
-  return db().prepare('SELECT * FROM homework WHERE id = ?').get(id);
+  checkRefs({ exercise_ids });
+  const linked = [...new Set([...parseJson(before.exercise_ids_json, []), ...(exercise_ids || [])])];
+  tx(() => {
+    db()
+      .prepare("UPDATE homework SET review_status = 'submitted', submission_url = ?, submission_note = ?, submitted_at = ?, exercise_ids_json = ? WHERE id = ?")
+      .run(url || null, note || null, nowIso(), JSON.stringify(linked), id);
+    if (url) applyLoomEvidence(id, linked, url, actor);
+  });
+  audit('homework', id, 'submitted', { review_status: before.review_status }, { url, note, exercise_ids: linked }, actor);
+  return { ...db().prepare('SELECT * FROM homework WHERE id = ?').get(id), exercise_ids: linked };
 }
 
 /**
