@@ -1,6 +1,7 @@
 {
   "name": "learning-studio",
   "private": true,
+  "type": "module",
   "engines": {
     "node": "22.x"
   },

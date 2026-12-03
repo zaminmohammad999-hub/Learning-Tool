@@ -6,11 +6,12 @@ import { seedDatabase } from './db/seed.js';
 import { api } from './routes/api.js';
 import { config, CLIENT_DIST } from './config.js';
 import { HttpError } from './services/common.js';
+import { authRouter, requireLogin } from './auth.js';
 
 /** Build the Express app against a database file. Seeding is idempotent and never resets progress. */
 export function createApp({ dbPath = config.dbPath, serveClient = true } = {}) {
-  initDb(dbPath);
-  seedDatabase();
+  const db = initDb(dbPath);
+  seedDatabase({ skipIfCurrent: db.dialect === 'postgres' });
 
   const app = express();
   app.disable('x-powered-by');
@@ -21,7 +22,8 @@ export function createApp({ dbPath = config.dbPath, serveClient = true } = {}) {
     res.setHeader('Referrer-Policy', 'no-referrer');
     next();
   });
-  app.use('/api', api);
+  app.use('/api', authRouter);
+  app.use('/api', requireLogin, api);
   app.use('/api', (req, res) => res.status(404).json({ error: 'Not found' }));
 
   if (serveClient && fs.existsSync(path.join(CLIENT_DIST, 'index.html'))) {

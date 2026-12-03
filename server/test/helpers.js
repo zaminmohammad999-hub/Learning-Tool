@@ -7,14 +7,19 @@ import { fileURLToPath } from 'node:url';
 // Set (not delete) so dotenv can never load the real values from .env during tests.
 process.env.ANTHROPIC_API_KEY = '';
 process.env.CALENDAR_ICS_URL = '';
+process.env.USE_ONLINE_DB = 'false';
+process.env.DATABASE_URL = '';
 const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'cc-test-'));
 process.env.BACKUP_DIR = path.join(tmpRoot, 'backups');
+// TEST_DB=postgres runs every test against Postgres (PGlite, in-process) instead of SQLite.
+const PG = process.env.TEST_DB === 'postgres';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 export const FIXTURE = fs.readFileSync(path.join(here, '..', '..', 'data', 'fixtures', 'SYNTHETIC_lesson06_transcript.txt'), 'utf8');
 
 export function tempDbPath(name = 'test') {
-  return path.join(tmpRoot, `${name}-${Date.now()}-${Math.random().toString(36).slice(2)}.sqlite`);
+  const file = path.join(tmpRoot, `${name}-${Date.now()}-${Math.random().toString(36).slice(2)}`);
+  return PG ? `pglite:${file}` : `${file}.sqlite`;
 }
 
 export async function makeApp(dbPath = tempDbPath()) {

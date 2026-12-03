@@ -17,8 +17,10 @@ export const DEFAULT_SETTINGS = {
  * Idempotent seed. Curriculum tables are upserted from the JSON; learner-owned rows are only
  * created when missing (INSERT OR IGNORE) so re-running never resets progress or edits.
  */
-export function seedDatabase({ filePath } = {}) {
+export function seedDatabase({ filePath, skipIfCurrent = false } = {}) {
   const { json, checksum } = loadCurriculumFile(filePath);
+  // Online, every start-up would otherwise send ~400 statements: skip when this curriculum is already seeded.
+  if (skipIfCurrent && getDb().prepare('SELECT source_checksum FROM programme WHERE id = 1').get()?.source_checksum === checksum) return { checksum, skipped: true };
   const v = validateCurriculum(json);
   if (!v.ok) {
     const err = new Error(`Curriculum validation failed:\n- ${v.errors.join('\n- ')}`);

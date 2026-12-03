@@ -130,15 +130,28 @@ export function importData(payload, actor) {
       const rows = payload.tables[t] || [];
       if (!Array.isArray(rows)) throw new HttpError(400, `Table ${t} must be an array`);
       const allowed = columnsOf(t);
+      // Rows of one table share their columns: insert them 100 at a time (much faster on the online database).
+      const groups = new Map();
       for (const row of rows) {
         const cols = Object.keys(row).filter((c) => allowed.has(c));
         if (!cols.length) continue;
-        d.prepare(`INSERT INTO ${t} (${cols.join(', ')}) VALUES (${cols.map(() => '?').join(', ')})`).run(...cols.map((c) => row[c]));
+        const key = cols.join(',');
+        if (!groups.has(key)) groups.set(key, []);
+        groups.get(key).push(row);
+      }
+      for (const [key, group] of groups) {
+        const cols = key.split(',');
+        const one = `(${cols.map(() => '?').join(', ')})`;
+        for (let i = 0; i < group.length; i += 100) {
+          const chunk = group.slice(i, i + 100);
+          d.prepare(`INSERT INTO ${t} (${cols.join(', ')}) VALUES ${chunk.map(() => one).join(', ')}`).run(...chunk.flatMap((row) => cols.map((c) => row[c])));
+        }
       }
       counts[t] = rows.length;
     }
     d.prepare('UPDATE domain_assessments SET scheduled_date = NULL').run();
     for (const r of payload.tables.domain_assessment_dates || []) d.prepare('UPDATE domain_assessments SET scheduled_date = ? WHERE id = ?').run(r.scheduled_date, r.id);
+    d.resetSequences?.(); // online database: new rows must get ids after the restored ones
   });
   // Re-run the idempotent seed so any curriculum rows missing from the backup get their default learner rows.
   seedDatabase();

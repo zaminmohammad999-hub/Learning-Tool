@@ -318,6 +318,7 @@ test('Hearsay log + calendar drive recording reminders (once each), and automati
   assert.equal(stopped.recording, false);
   assert.equal(stopped.last_no_audio, null, 'old no-audio warnings clear when the recording stops');
 
+  if (process.env.TEST_DB === 'postgres') return; // demo mode only exists in the local (SQLite) version
   await request(app).post('/api/data/demo-mode').send({ enabled: true }).expect(200);
   assert.equal((await request(app).get('/api/automation/status')).body.paused, true);
   assert.deepEqual(await scanFolder(), { skipped: 'demo mode' });

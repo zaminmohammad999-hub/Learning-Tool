@@ -3,6 +3,12 @@
   "installCommand": "npm run setup",
   "buildCommand": "npm run build",
   "outputDirectory": "client/dist",
+  "regions": ["iad1"],
+  "functions": {
+    "api/index.js": {
+      "includeFiles": "{server/src/**,data/vibe_coding_curriculum.json}"
+    }
+  },
   "rewrites": [
     { "source": "/api/(.*)", "destination": "/api" },
     { "source": "/((?!assets/|favicon).*)", "destination": "/index.html" }

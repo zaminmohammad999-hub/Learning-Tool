@@ -7,16 +7,21 @@
     "start": "node src/index.js",
     "seed": "node src/cli/seed.js",
     "validate": "node src/cli/validate.js",
-    "test": "node --test --test-concurrency=1 \"test/*.test.js\""
+    "test": "node --test --test-concurrency=1 \"test/*.test.js\"",
+    "test:postgres": "node --env-file-if-exists=test/postgres.env --test --test-concurrency=4 \"test/*.test.js\"",
+    "make-logins": "node src/cli/make-logins.js",
+    "copy-to-online": "node src/cli/copy-to-online.js"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.12.0",
     "dotenv": "^18.0.10",
     "express": "^5.3.0",
     "node-ical": "0.27.3",
+    "pg": "^8.23.1",
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@electric-sql/pglite": "^0.6.1",
     "supertest": "^7.3.2"
   }
 }

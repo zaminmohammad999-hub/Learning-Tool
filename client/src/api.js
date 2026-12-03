@@ -21,6 +21,8 @@ async function request(method, url, body) {
   } catch {
     data = { error: text };
   }
+  // Online, a request without a valid login shows the login screen again.
+  if (res.status === 401 && data?.login_required) window.dispatchEvent(new Event('ls-login-required'));
   if (!res.ok) throw new ApiError(res.status, data?.error || `Request failed (${res.status})`, data?.details);
   return data;
 }

@@ -67,6 +67,12 @@ test('adding tutor feedback and next steps updates the next-lesson briefing', as
 
 test('demo mode uses a separate, clearly labelled database and never touches real records', async () => {
   const { app } = await makeApp();
+  if (process.env.TEST_DB === 'postgres') {
+    // Online there is no demo database: switching is refused with a clear message, and nothing changes.
+    const r = await request(app).post('/api/data/demo-mode').send({ enabled: true }).expect(400);
+    assert.match(r.body.error, /only works in the local version/);
+    return;
+  }
   await request(app).patch('/api/exercises/D1-C1-E1/progress').send({ status: 'discussed' }).expect(200);
   const on = (await request(app).post('/api/data/demo-mode').send({ enabled: true }).expect(200)).body;
   assert.equal(on.mode, 'demo');

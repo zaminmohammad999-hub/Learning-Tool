@@ -1,5 +1,5 @@
 import crypto from 'node:crypto';
-import { getDb, nowIso, tx } from '../db/connection.js';
+import { getDb, nowIso, tx, dialect } from '../db/connection.js';
 import { config } from '../config.js';
 import { HttpError, notFound, audit, parseJson, getSetting } from './common.js';
 
@@ -415,6 +415,7 @@ export function searchSegments(query, { limit = 12, sessionId } = {}) {
     .map((t) => t.replace(/^[.\-_]+|[.\-_]+$/g, ''))
     .filter((t) => t.length > 1 && !STOPWORDS.has(t));
   if (!terms.length) return [];
+  if (dialect() === 'postgres') return searchSegmentsPg([...new Set(terms)], { limit, sessionId });
   const fts = [...new Set(terms)].map((t) => `"${t.replace(/"/g, '')}"`).join(' OR ');
   const args = [fts];
   let extra = '';
@@ -433,6 +434,21 @@ export function searchSegments(query, { limit = 12, sessionId } = {}) {
        WHERE segments_fts MATCH ? ${extra} ORDER BY score LIMIT ?`
     )
     .all(...args);
+}
+
+/** The online (Postgres) database has no SQLite FTS index: rank segments by how many of the words they contain. */
+function searchSegmentsPg(terms, { limit, sessionId }) {
+  const like = terms.map((t) => `%${t.replace(/[%_\\]/g, (c) => `\\${c}`)}%`);
+  const hits = terms.map(() => '(CASE WHEN seg.text LIKE ? THEN 1 ELSE 0 END)').join(' + ');
+  return db()
+    .prepare(
+      `SELECT seg.id, seg.transcript_id, seg.seq, seg.speaker, seg.timecode, seg.text, t.session_id, s.session_date, s.tutor, s.title AS session_title,
+              (SELECT group_concat(lesson_id) FROM session_lessons sl WHERE sl.session_id = s.id) AS lesson_ids,
+              -(${hits}) AS score
+       FROM transcript_segments seg JOIN transcripts t ON t.id = seg.transcript_id JOIN tutoring_sessions s ON s.id = t.session_id
+       WHERE (${terms.map(() => 'seg.text LIKE ?').join(' OR ')}) ${sessionId ? 'AND t.session_id = ?' : ''} ORDER BY score, seg.id LIMIT ?`
+    )
+    .all(...like, ...like, ...(sessionId ? [sessionId] : []), limit);
 }
 
 export const STOPWORDS = new Set(
