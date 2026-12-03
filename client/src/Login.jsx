@@ -39,18 +39,20 @@ export default function LoginGate({ children }) {
     }
   };
 
+  const column = { display: 'flex', flexDirection: 'column', gap: 6 };
+  const input = { width: '100%', boxSizing: 'border-box', padding: '8px 10px', fontSize: '1rem' };
   return (
-    <main className="login">
-      <form className="card stack" onSubmit={submit} style={{ maxWidth: 340, margin: '12vh auto', padding: 24 }}>
+    <main className="login" style={{ padding: '0 16px' }}>
+      <form className="card" onSubmit={submit} style={{ ...column, gap: 14, maxWidth: 360, margin: '12vh auto', padding: 24 }}>
         <h1 style={{ margin: 0, fontSize: '1.3rem' }}>Learning Studio</h1>
-        <p className="faint" style={{ margin: 0 }}>Log in to see the lessons.</p>
-        <label className="stack" style={{ gap: 4 }}>
+        <p className="faint" style={{ margin: 0 }}>Log in with your name (Mohammad or Fariha) and password.</p>
+        <label style={column}>
           Name
-          <input autoComplete="username" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} required />
+          <input style={input} autoComplete="off" placeholder="Mohammad or Fariha" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} required />
         </label>
-        <label className="stack" style={{ gap: 4 }}>
+        <label style={column}>
           Password
-          <input type="password" autoComplete="current-password" value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} required />
+          <input style={input} type="password" autoComplete="current-password" value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} required />
         </label>
         {error && <p role="alert" style={{ color: 'var(--bad, #c0392b)', margin: 0 }}>{error}</p>}
         <button className="btn primary" type="submit" disabled={busy}>

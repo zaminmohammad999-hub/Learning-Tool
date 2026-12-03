@@ -37,6 +37,10 @@ test('online login: without a valid login every API call is refused; the right p
     assert.equal((await request(app).get('/api/me').set('Cookie', cookie).expect(200)).body.name, 'Fariha');
     await request(app).get('/api/health').set('Cookie', cookie).expect(200);
 
+    // A value pasted into Vercel with its name in front still works.
+    process.env.AUTH_USERS = ` AUTH_USERS=Fariha:${salt}:${hash} `;
+    await request(app).post('/api/login').send({ name: 'Fariha', password: 'correct horse' }).expect(200);
+
     const forged = cookie.replace(/\.[^.]+$/, '.AAAA');
     await request(app).get('/api/health').set('Cookie', forged).expect(401);
 

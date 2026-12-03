@@ -16,7 +16,11 @@ export function hashPassword(password, salt = crypto.randomBytes(16).toString('h
 }
 
 function users() {
+  // Forgiving about how the value was pasted: with or without "AUTH_USERS=", quotes or spaces.
   return (process.env.AUTH_USERS || '')
+    .trim()
+    .replace(/^AUTH_USERS\s*=\s*/, '')
+    .replace(/^["']|["']$/g, '')
     .split(';')
     .map((u) => u.trim().split(':'))
     .filter((p) => p.length === 3 && p[0])
@@ -24,7 +28,7 @@ function users() {
 }
 
 function secret() {
-  const s = process.env.SESSION_SECRET || '';
+  const s = (process.env.SESSION_SECRET || '').trim().replace(/^SESSION_SECRET\s*=\s*/, '').replace(/^["']|["']$/g, '');
   if (s.length < 32) throw Object.assign(new Error('Login is not set up yet (SESSION_SECRET is missing).'), { status: 503 });
   return s;
 }
