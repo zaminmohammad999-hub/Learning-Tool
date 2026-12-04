@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import App from '../App.jsx';
+import { ViewProvider } from '../view.jsx';
 import AnalysisReview from '../components/AnalysisReview.jsx';
 
 const health = { ok: true, mode: 'real', counts: { exercises: 96 }, ai: { available: false, key_configured: false, model: 'claude-opus-5-5', reason: 'ANTHROPIC_API_KEY is not set' } };
@@ -49,6 +50,22 @@ describe('Overview', () => {
   });
 });
 
+describe('Student and Tutor views', () => {
+  it('Student view hides the tutor pages; switching to Tutor shows them, and the choice is remembered', async () => {
+    mockFetch({ '/health': health, '/dashboard/stats': stats });
+    render(<MemoryRouter initialEntries={['/']}><ViewProvider><App /></ViewProvider></MemoryRouter>);
+    await screen.findAllByText('Exercise coverage');
+    const nav = document.querySelector('nav.nav');
+    expect(within(nav).queryByText('Tutor Intelligence')).toBeNull();
+    expect(within(nav).getByText('Curriculum Explorer')).toBeInTheDocument();
+    fireEvent.click(screen.getAllByRole('button', { name: 'Tutor' })[0]);
+    expect(await within(nav).findByText('Tutor Intelligence')).toBeInTheDocument();
+    expect(within(nav).queryByText('Curriculum Explorer')).toBeNull();
+    expect(localStorage.getItem('ls_view_local')).toBe('tutor');
+    localStorage.removeItem('ls_view_local');
+  });
+});
+
 describe('Transcript review', () => {
   const analysis = {
     id: 7,
@@ -93,7 +110,7 @@ describe('Practical assessment', () => {
       '/assessments/attempts': [],
       '/assessments': { competencies: [comp], domain_assessments: [{ id: 'DA-D2', domain_id: 'D2', after_lesson_id: 'L08', week: 4, latest_result: null, rubric: { id: 'RUB-DA-D2', criteria: [] } }], skill_checks_due: [] },
     });
-    render(<MemoryRouter initialEntries={['/assessments/D2-C2']}><App /></MemoryRouter>);
+    render(<MemoryRouter initialEntries={['/assessments/D2-C2']}><ViewProvider initialView="tutor"><App /></ViewProvider></MemoryRouter>);
     const table = await screen.findByRole('table');
     const rows = within(table).getAllByRole('row').slice(1);
     rows.forEach((row) => {

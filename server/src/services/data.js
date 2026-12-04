@@ -161,13 +161,50 @@ export function importData(payload, actor) {
 
 // ───────────── File backups ─────────────
 
-export function writeBackupFile() {
+export function writeBackupFile(kind = getMode()) {
   fs.mkdirSync(config.backupDir, { recursive: true });
-  const name = `backup-${getMode()}-${nowIso().replace(/[:.]/g, '-')}.json`;
+  const name = `backup-${kind}-${nowIso().replace(/[:.]/g, '-')}.json`;
   const file = path.join(config.backupDir, name);
   fs.writeFileSync(file, JSON.stringify(exportData(), null, 2));
   audit('data', null, 'backup_file', undefined, { name });
   return { name, path: file, bytes: fs.statSync(file).size };
+}
+
+// ───────────── Automatic backups to the PC ─────────────
+// When the PC uses the online database, the PC keeps copies: after every processed lesson and once a day.
+// They are ordinary backup files (Settings → Backups → Restore). Only the newest AUTO_KEEP automatic ones
+// are kept; backups you make yourself are never deleted.
+export const AUTO_KEEP = 30;
+const AUTO_RE = /^backup-auto-[\w-]+\.json$/;
+
+function autoBackups() {
+  if (!fs.existsSync(config.backupDir)) return [];
+  return fs
+    .readdirSync(config.backupDir)
+    .filter((n) => AUTO_RE.test(n))
+    .map((n) => ({ name: n, mtime: fs.statSync(path.join(config.backupDir, n)).mtimeMs }))
+    .sort((a, b) => b.mtime - a.mtime);
+}
+
+/** Write an automatic backup now (reason is only logged). Never throws: a failed backup must not stop the app. */
+export function writeAutoBackup(reason = 'scheduled') {
+  if (process.env.VERCEL || getMode() === 'demo') return null; // online there is no PC disk to save to
+  try {
+    const r = writeBackupFile('auto');
+    for (const old of autoBackups().slice(AUTO_KEEP)) fs.rmSync(path.join(config.backupDir, old.name), { force: true });
+    console.log(`Backup saved to your PC (${reason}): ${r.name}`);
+    return r;
+  } catch (err) {
+    console.error(`Automatic backup failed (${reason}): ${err.message}`);
+    return null;
+  }
+}
+
+/** The daily backup: written when the newest automatic backup is more than a day old (or there is none). */
+export function dailyBackupIfDue(now = Date.now()) {
+  const newest = autoBackups()[0];
+  if (newest && now - newest.mtime < 24 * 3600_000) return null;
+  return writeAutoBackup('daily');
 }
 
 export function listBackupFiles() {

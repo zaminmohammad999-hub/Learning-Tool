@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { api } from './api.js';
+import { ViewProvider } from './view.jsx';
 
 /**
  * Online, Learning Studio is only shown after logging in (Mohammad or Fariha). On your PC there is
@@ -22,7 +23,7 @@ export default function LoginGate({ children }) {
   }, []);
 
   if (!state.checked) return null;
-  if (!state.required || state.name) return children;
+  if (!state.required || state.name) return <ViewProvider user={state.name}>{children}</ViewProvider>;
 
   const submit = async (e) => {
     e.preventDefault();

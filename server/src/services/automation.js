@@ -22,6 +22,7 @@ import { calendarConfigured, calendarStatus, currentOrNextOccurrence, nextPlanne
 import { hearsayStatus, notify } from './hearsayMonitor.js';
 import { config } from '../config.js';
 import { creditStatus } from './credit.js';
+import { writeAutoBackup, dailyBackupIfDue } from './data.js';
 
 const db = () => getDb();
 const SETTLE_MS = 15_000; // file must be unchanged this long before reading
@@ -378,6 +379,7 @@ export async function runPipeline(transcriptId, actor = 'automation') {
     }
   }
   audit('transcript', transcriptId, 'pipeline', undefined, { steps }, actor);
+  writeAutoBackup('lesson processed'); // a copy on the PC as soon as the lesson is filled in
   return steps;
 }
 
@@ -492,6 +494,9 @@ export function startAutomation() {
   scanFolder().catch(logErr('scan'));
   timers.push(setInterval(() => scanFolder().catch(logErr('scan')), 60_000));
   timers.push(setInterval(syncIfConfigured, 15 * 60_000));
+  // Daily backup to the PC: checked at start-up and every hour.
+  dailyBackupIfDue();
+  timers.push(setInterval(() => dailyBackupIfDue(), 3600_000));
   timers.push(
     setInterval(() => {
       try {

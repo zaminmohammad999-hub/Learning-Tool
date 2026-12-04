@@ -52,6 +52,32 @@ test('online login: without a valid login every API call is refused; the right p
   }
 });
 
+test('automatic backups to the PC: once a day, after a lesson, newest 30 kept, your own backups never deleted', async () => {
+  const fs = await import('node:fs');
+  const path = await import('node:path');
+  await makeApp();
+  const { writeAutoBackup, dailyBackupIfDue, writeBackupFile, AUTO_KEEP } = await import('../src/services/data.js');
+  const dir = process.env.BACKUP_DIR;
+  fs.mkdirSync(dir, { recursive: true });
+  const mine = writeBackupFile(); // a backup you made yourself
+  const old = Date.now() / 1000 - 10 * 86400;
+  for (let i = 0; i < AUTO_KEEP + 3; i++) {
+    const f = path.join(dir, `backup-auto-old-${i}.json`);
+    fs.writeFileSync(f, '{}');
+    fs.utimesSync(f, old + i, old + i);
+  }
+  const daily = dailyBackupIfDue();
+  assert.ok(daily, 'no recent automatic backup, so the daily one is written');
+  assert.equal(dailyBackupIfDue(), null, 'only once a day');
+  assert.ok(writeAutoBackup('lesson processed'), 'after a lesson it is written regardless');
+  const autos = fs.readdirSync(dir).filter((n) => n.startsWith('backup-auto-'));
+  assert.equal(autos.length, AUTO_KEEP);
+  assert.ok(autos.includes(daily.name));
+  assert.ok(fs.existsSync(mine.path), 'your own backup is kept');
+  const saved = JSON.parse(fs.readFileSync(daily.path, 'utf8'));
+  assert.equal(saved.format, 'vibe-coding-command-centre-backup');
+});
+
 test('on this PC (no AUTH_USERS) there is no login', async () => {
   const { app } = await makeApp();
   assert.equal((await request(app).get('/api/me').expect(200)).body.login_required, false);

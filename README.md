@@ -1,12 +1,13 @@
 # Learning Studio
 
-A local dashboard for the 12-week **Vibe Coding & AI Development Mastery** programme. It tracks what was taught, what was practised, what is still missing, and which competencies have been **verified as mastered** through practical tests. The curriculum has 6 domains, 24 competencies, 96 exercises and 24 lessons of 60 minutes each.
+A dashboard for the 12-week **Vibe Coding & AI Development Mastery** programme, used by the learner (Mohammad) and the tutor (Fariha). It runs online at **https://learningstudiomohammadandfariha.vercel.app/** (with a login), and on the learner's PC. It tracks what was taught, what was practised, what is still missing, and which competencies have been **verified as mastered** through practical tests. The curriculum has 6 domains, 24 competencies, 96 exercises and 24 lessons of 60 minutes each.
 
 - **Frontend:** React (JavaScript) + Vite, in `client/`
 - **Backend:** Node.js + Express, in `server/`
-- **Database:** SQLite, using Node's built-in `node:sqlite` (no native build tools needed). It uses FTS5 full-text search over transcripts.
+- **Database:** online, **Neon Postgres** (connected through Vercel). On the PC, a SQLite file using Node's built-in `node:sqlite` (no native build tools needed), with FTS5 full-text search over transcripts. The same code runs on both (see section 10).
 - **AI (optional):** Claude via the Anthropic SDK, called **only from the server**. Everything else works without it. Without API credit, `/process-lesson` in Claude Code does the same work (see section 3).
-- **Hosting (in progress):** Vercel for the site and Turso for an online database (see section 10).
+- **Hosting:** Vercel serves the site and the API. Online, everyone must log in (see section 10).
+- **Student and Tutor views:** a switch at the top of the menu. Fariha starts in Tutor view, Mohammad in Student view, and either can switch (see section 5).
 
 > **Claude Code vs this app:** Claude Code is the assistant you use in VS Code to *build and change* this project. The running dashboard does **not** use Claude Code. Its optional AI features call the Claude API directly from `server/`, using your own `ANTHROPIC_API_KEY`. The one exception is `/process-lesson`, which you run in Claude Code and which hands its answers to the app.
 
@@ -131,6 +132,17 @@ Automation pauses while you're in demo mode.
 
 ## 5. Daily workflow
 
+### Student and Tutor views
+
+The switch at the top of the menu (on a phone, above the page list) changes which pages and buttons are shown. The data is the same in both. Each person starts in their own view (Settings → tutor name decides who that is), and the browser remembers the last choice.
+
+| Student view | Tutor view |
+|---|---|
+| Overview, Curriculum Explorer, Weekly Schedule, Session History, Gaps & Briefing, Settings | Overview, Weekly Schedule, Tutor Intelligence, Session History, Practical Assessments, Tutor Feedback, Gaps & Briefing, Settings |
+| Homework: **Submit Loom video** | Homework: **Fariha's decision** (approve, or ask for more work) |
+
+On the PC there is no login, so the view starts as Student.
+
 ### The lesson page (Weekly Schedule → a lesson)
 
 - **Objectives:** one section. The lesson's objectives are its curriculum exercises. Once the lesson is held, each is scored from the transcript, generously: partial coverage still earns credit, and a clear demonstration scores 70–90.
@@ -214,7 +226,7 @@ npm test
 
 This runs both suites:
 
-**Server** (`node:test` + supertest, 37 tests):
+**Server** (`node:test` + supertest, 41 tests, including automatic backups). `npm run test:postgres --prefix server` runs the same tests against Postgres (PGlite, in-process) to check the online database code; it is slower (about 30 seconds per test).
 
 - Curriculum counts, the Lesson 6 mapping and the domain assessment schedule
 - Persistence across restarts, and seed idempotency
@@ -228,10 +240,12 @@ This runs both suites:
 - Auto-fill and Undo, tutor feedback and homework approval
 - Claude Code mode (`/process-lesson`) using no API call or credit, and credit tracking and warnings
 - A Loom video making its objectives Demonstrated and 100% done, while only the tutor completes the homework
+- Online: the login (wrong passwords and forged cookies refused, no login on the PC) and the SQLite-to-Postgres translation
 
 **Client** (Vitest + Testing Library):
 
 - The Overview shows coverage and mastery separately
+- Student view hides the tutor pages, and switching to Tutor shows them
 - The review UI posts an explicit approval
 - The assessment pass/fail preview
 
@@ -241,17 +255,20 @@ The sample transcript `data/fixtures/SYNTHETIC_lesson06_transcript.txt` is synth
 
 ```
 .claude/skills/process-lesson/     the /process-lesson skill for Claude Code
-api/index.js                       placeholder for the hosted API (see section 10)
-vercel.json                        Vercel build settings
+api/index.js                       the online API on Vercel (the same Express app, with login)
+vercel.json                        Vercel build settings (US East region, next to the database)
 data/vibe_coding_curriculum.json   canonical seed (source of truth, version-controlled)
 data/fixtures/                     synthetic test transcript
 data/db/                           the database (see section 10 for sharing it)
-server/src/db/                     migrations, validator, idempotent seeder
+server/src/db/                     migrations, validator, idempotent seeder; pgSync.js + pgWorker.js
+                                   let the same code use Postgres (Neon) online
+server/src/auth.js                 the online login (Mohammad and Fariha)
+server/src/cli/                    make-logins, copy-to-online, process-lesson, seed
+client/src/view.jsx, Login.jsx     the Student/Tutor switch and the login screen
 server/src/services/               progress, transcripts, ruleAnalyzer, aiClient, analysis, autoApply,
                                    lessonReview, insights, translation, calendar, hearsayMonitor,
                                    automation, credit, assessments, briefing, chat, feedback,
                                    data (backup/demo)
-server/src/cli/process-lesson.js   helper behind /process-lesson
 server/src/routes/api.js           REST API (all input validated with zod)
 server/test/                       API & logic tests
 client/src/pages/                  Overview, Curriculum, Schedule, Intelligence, Sessions,
@@ -271,10 +288,11 @@ client/src/pages/                  Overview, Curriculum, Schedule, Intelligence,
 - **Rule-based matcher:** it uses keyword heuristics, so expect some false positives, such as "origin" in a push command suggesting D2-C2-E4. That is why Claude's analysis fills in the dashboard, and why unsure findings wait for your check.
 - **Slow transcription:** a slow PC can't transcribe Urdu live, so Hearsay may drop chunks and the transcript can be partial. Close other programs and wait for Hearsay to finish before stopping.
 - **Credit tracking is an estimate** of what the app itself spent. Anything else billed to the same Anthropic account isn't counted.
-- **Q&A retrieval:** it uses keyword full-text search (FTS5), not semantic embeddings, so paraphrased questions may miss relevant lines.
+- **Q&A retrieval:** it uses keyword search (FTS5 on the PC, word matching online), not semantic embeddings, so paraphrased questions may miss relevant lines.
+- **Online speed from the PC:** the online database is in the US, so from the UK each query takes about 100 ms. The website itself is fast (its servers are next to the database). View lessons on the website rather than the local dashboard when the PC uses the online database.
+- **Demo mode** only exists on the PC, not online.
 - **Deleting a transcript:** this removes its evidence, but exercise statuses it raised are kept (the change is recorded in the audit log). Adjust them manually if needed.
 - **Demo mode:** it resets to your real data whenever the server restarts.
-- **Single user, no login (yet):** it is intended for one learner on one machine. A login for two people comes with hosting.
 - **Automation:**
   - It only runs while the app is running. Start `npm start` before lessons, or add it to Windows startup.
   - Language detection spots Urdu script, but not Roman Urdu (Urdu typed in Latin letters).
@@ -282,8 +300,15 @@ client/src/pages/                  Overview, Curriculum, Schedule, Intelligence,
 
 ## 10. Sharing with the tutor, and hosting
 
-**Today:** the GitHub repository is **private**, and `data/db/learning.sqlite` is committed to it so the tutor can pull the data. Only the learner changes the data, and the tutor only views it, because a database file can't be merged. Before each data push, stop the app so the file holds all changes. Never make this repository public while it holds the database.
+**Online (the main way to share):** https://learningstudiomohammadandfariha.vercel.app/. Mohammad and Fariha each log in with their name and password.
 
-**Hosting (in progress):** the plan is Vercel for the site, a free Turso database online, and a login for two people. Your PC keeps running Hearsay, the calendar and Claude and saves to the online database.
-- **Done:** `vercel.json` and `api/index.js` make the project build and deploy on Vercel. `api/index.js` is a placeholder that answers "the online database is not connected yet".
-- **Not done yet:** moving the database code to Turso, which means making the database calls asynchronous, and the login. Until then the hosted site opens but shows no data.
+- **How it fits together:** Vercel builds the front end (`client/dist`) and runs the Express API as one function (`api/index.js`). The data is in a free **Neon Postgres** database, connected to the Vercel project under **Storage**. The code was written for SQLite, so `server/src/db/pgSync.js` runs each query in a worker thread (`pgWorker.js`) and translates the SQL on the way (placeholders, `INSERT OR IGNORE`, `LIKE`, `group_concat`). That way the rest of the server is unchanged.
+- **Vercel environment variables:** `DATABASE_URL` (added by Neon), `AUTH_USERS` and `SESSION_SECRET` (the login).
+- **Logins:** run `npm run make-logins --prefix server`. It prints a new password for Mohammad and for Fariha, plus the `AUTH_USERS` and `SESSION_SECRET` values. Paste the values into Vercel (Settings → Environment Variables → **Edit** the existing ones) and redeploy. Each run makes new passwords, so the passwords only work with the values from the **same** run. Passwords are never stored: Vercel only holds scrypt hashes. Online, nobody can see anything without logging in. On the PC there is no login.
+- **The PC:** Hearsay, the calendar and Claude only run on the PC. By default the PC uses its own SQLite file. `USE_ONLINE_DB=true` in `server/.env` makes it use the online database instead, so new lessons go straight online.
+- **Automatic backups to the PC:** while `npm start` runs, the PC saves a full backup of the data to `data/backups/backup-auto-….json` after every processed lesson and once a day. The newest 30 are kept; backups you make yourself are never deleted.
+- **Working locally (for example if the website is down):** in `server/.env` set `USE_ONLINE_DB=false` and restart `npm start`. Then open Settings → Backups and **Restore** the newest `backup-auto-…` file into the PC's database. Don't restore while `USE_ONLINE_DB=true`, because that overwrites the online data.
+- **Login on the PC:** if `AUTH_USERS` and `SESSION_SECRET` are also in `server/.env`, the PC's dashboard asks for the same login. Without them, the PC has no login.
+- **Copying the PC's data online:** stop the app, then run `npm run copy-to-online --prefix server`. If the online database already has lessons, add `-- --replace` to overwrite it with the PC's data. This removes anything that was changed only online.
+
+**Through GitHub (older way):** the repository is **private**, and `data/db/learning.sqlite` is committed to it, so the tutor can pull the data and run the app herself. Only the learner changes the data, because a database file can't be merged. Before each data push, stop the app so the file holds all changes. Never make this repository public while it holds the database.

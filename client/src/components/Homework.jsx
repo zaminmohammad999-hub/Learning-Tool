@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { api } from '../api.js';
 import { useAction, useApi } from '../hooks.js';
 import { Badge, ErrorBox } from './ui.jsx';
+import { useView } from '../view.jsx';
 
 const METHOD = { loom: 'watched your Loom video', live: 'saw it done live', transcript: 'approved it in a recorded lesson', before_approval_existed: 'marked done' };
 
@@ -42,6 +43,7 @@ export function homeworkState(h) {
  */
 export function HomeworkItem({ h, tutor = 'Fariha', onChange }) {
   const act = useAction();
+  const { view } = useView(); // Student view hands homework in; Tutor view decides on it
   const [mode, setMode] = useState(null); // 'submit' | 'approve'
   const [url, setUrl] = useState(h.submission_url || '');
   const [note, setNote] = useState('');
@@ -74,10 +76,16 @@ export function HomeworkItem({ h, tutor = 'Fariha', onChange }) {
       </div>
       {h.review_status !== 'approved' && (
         <div className="row" style={{ gap: 6, marginTop: 4 }}>
-          <button className="btn small" disabled={act.busy} onClick={() => setMode(mode === 'submit' ? null : 'submit')}>
-            {h.review_status === 'submitted' ? 'Change Loom link' : 'Submit Loom video'}
-          </button>
-          <button className="btn small" disabled={act.busy} onClick={() => setMode(mode === 'approve' ? null : 'approve')}>{tutor}'s decision</button>
+          {view === 'student' && (
+            <button className="btn small" disabled={act.busy} onClick={() => setMode(mode === 'submit' ? null : 'submit')}>
+              {h.review_status === 'submitted' ? 'Change Loom link' : 'Submit Loom video'}
+            </button>
+          )}
+          {view === 'tutor' && (
+            <button className="btn small" disabled={act.busy} onClick={() => setMode(mode === 'approve' ? null : 'approve')}>
+              {tutor}'s decision
+            </button>
+          )}
         </div>
       )}
       {mode === 'submit' && (

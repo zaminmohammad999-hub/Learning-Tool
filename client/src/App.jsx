@@ -10,6 +10,7 @@ import Assessments from './pages/Assessments.jsx';
 import Feedback from './pages/Feedback.jsx';
 import Gaps from './pages/Gaps.jsx';
 import Settings from './pages/Settings.jsx';
+import { VIEWS, ViewSwitch, useView } from './view.jsx';
 
 export const AppContext = createContext({ health: null, refreshHealth: () => {} });
 export const useAppContext = () => useContext(AppContext);
@@ -52,6 +53,20 @@ export default function App() {
     refreshHealth();
   }, [refreshHealth, location.pathname]);
 
+  // Only the pages of the current view are listed. Switching away from a page the new view
+  // doesn't have goes back to the Overview.
+  const { view, user } = useView();
+  const nav = NAV.filter(([to]) => VIEWS[view].pages.includes(to));
+  const current = location.pathname === '/' ? '/' : `/${location.pathname.split('/')[1]}`;
+  useEffect(() => {
+    if (!VIEWS[view].pages.includes(current)) navigate('/');
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [view]);
+  const logout = async () => {
+    await api.post('/logout').catch(() => {});
+    window.location.reload();
+  };
+
   return (
     <AppContext.Provider value={{ health, refreshHealth }}>
       {health?.mode === 'demo' && (
@@ -70,8 +85,19 @@ export default function App() {
             Learning Studio
             <small>Vibe Coding &amp; AI Development · 12 weeks · 24 lessons</small>
           </div>
+          <div style={{ padding: '0 8px 12px' }}>
+            <ViewSwitch />
+            {user && (
+              <div className="faint" style={{ fontSize: '0.8rem', marginTop: 6 }}>
+                Logged in as {user} ·{' '}
+                <button type="button" className="btn link" style={{ fontSize: '0.8rem' }} onClick={logout}>
+                  Log out
+                </button>
+              </div>
+            )}
+          </div>
           <nav className="nav">
-            {NAV.map(([to, key, text]) => (
+            {nav.map(([to, key, text]) => (
               <NavLink key={to} to={to} end={to === '/'}>
                 <span className="key" aria-hidden="true">{key}</span>
                 {text}
@@ -84,9 +110,10 @@ export default function App() {
         </aside>
         <div>
           <div className="mobile-nav">
+            <ViewSwitch />
             <label className="sr-only" htmlFor="mnav">Navigate</label>
-            <select id="mnav" value={NAV.find(([to]) => to !== '/' && location.pathname.startsWith(to))?.[0] || '/'} onChange={(e) => navigate(e.target.value)}>
-              {NAV.map(([to, , text]) => (
+            <select id="mnav" value={nav.find(([to]) => to !== '/' && location.pathname.startsWith(to))?.[0] || '/'} onChange={(e) => navigate(e.target.value)}>
+              {nav.map(([to, , text]) => (
                 <option key={to} value={to}>{text}</option>
               ))}
             </select>
