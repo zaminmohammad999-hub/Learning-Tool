@@ -46,7 +46,7 @@ export default function BetweenTheLines({ review, names, sessionId }) {
         <InterpretationNote who={p.who} />
         <p className="sub">
           Not read for this lesson yet.
-          {view === 'tutor' && ' New lessons get it automatically. For earlier lessons, run npm run read-between-lines on the PC.'}
+          {view === 'tutor' && ' New lessons get it automatically. For earlier lessons, run npm run read-between-lines --prefix server in the Learning-Tool folder on the PC.'}
         </p>
       </div>
     );

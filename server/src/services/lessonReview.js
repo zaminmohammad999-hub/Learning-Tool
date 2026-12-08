@@ -3,7 +3,7 @@
 // lesson page; it does not change exercise status or mastery by itself.
 import { getDb, nowIso } from '../db/connection.js';
 import { HttpError, notFound, parseJson, audit, getSetting } from './common.js';
-import { aiStatus, reviewLessonWithClaude, readPerspectivesWithClaude, describeAiError } from './aiClient.js';
+import { aiStatus, reviewLessonWithClaude, readPerspectivesWithClaude, describeAiError, PerspectivesSchema } from './aiClient.js';
 import { createFeedback, updateFeedback, reviewHomework } from './feedback.js';
 import { AUTO_AUTHOR_SUFFIX } from './autoApply.js';
 
@@ -97,9 +97,21 @@ export async function addPerspectives(lessonId, actor = 'user') {
   } catch (err) {
     throw err instanceof HttpError ? err : new HttpError(502, describeAiError(err));
   }
+  return savePerspectives(lessonId, out.data, actor);
+}
+
+/**
+ * Save "reading between the lines" readings into the latest review of a lesson (scores unchanged).
+ * Used by the Claude API path above and by Claude Code (no API credit) through read-between-lines --from.
+ */
+export function savePerspectives(lessonId, data, actor = 'user') {
+  const parsed = PerspectivesSchema.safeParse(data);
+  if (!parsed.success) throw new HttpError(400, `Readings don't match the expected shape: ${parsed.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`).join('; ')}`);
+  const row = db().prepare('SELECT id, review_json FROM lesson_reviews WHERE lesson_id = ? ORDER BY id DESC LIMIT 1').get(lessonId);
+  if (!row) throw new HttpError(400, `${lessonId} has no review yet.`);
   const review = parseJson(row.review_json, {});
-  review.tutor_perspective = { ...(review.tutor_perspective || {}), hints: out.data.tutor_hints };
-  review.learner_perspective = out.data.learner_perspective;
+  review.tutor_perspective = { ...(review.tutor_perspective || {}), hints: parsed.data.tutor_hints };
+  review.learner_perspective = parsed.data.learner_perspective;
   db().prepare('UPDATE lesson_reviews SET review_json = ? WHERE id = ?').run(JSON.stringify(review), row.id);
   audit('lesson_review', lessonId, 'perspectives_added', undefined, { review_id: row.id }, actor);
   return getLessonReview(lessonId);
