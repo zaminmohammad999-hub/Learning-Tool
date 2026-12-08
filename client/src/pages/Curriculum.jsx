@@ -56,8 +56,8 @@ export default function Curriculum() {
     <div>
       <div className="page-head">
         <div>
-          <h1>Curriculum Explorer</h1>
-          <p className="muted">Learning Domain › Core Competency › Practical Exercise — canonical content from <code>data/vibe_coding_curriculum.json</code>.</p>
+          <h1>Exercises</h1>
+          <p className="lede">6 modules, 24 skills, 96 exercises. Taught means a lesson showed it; verified means a skill test was passed.</p>
         </div>
         <button className="btn" onClick={() => setOpenAll((v) => !v)}>{openAll ? 'Collapse all' : 'Expand all'}</button>
       </div>
@@ -94,7 +94,7 @@ export default function Curriculum() {
           </summary>
           <div className="tree-body">
             <p className="muted" style={{ fontSize: '0.9rem' }}>{d.objective}</p>
-            <p style={{ fontSize: '0.88rem' }}><strong>Domain assessment:</strong> {d.assessment}</p>
+            <p style={{ fontSize: '0.88rem' }}><strong>Module test:</strong> {d.assessment}</p>
             {d.competencies.map((c) => (
               <details key={c.id} className="tree-comp" open={openAll || !!filtering || undefined}>
                 <summary>
@@ -123,7 +123,7 @@ export default function Curriculum() {
                     <div className="row" style={{ marginTop: 6 }}>
                       <input
                         type="text"
-                        placeholder="Append a custom exercise (canonical ones stay unchanged)"
+                        placeholder="Add your own exercise (the course's exercises stay unchanged)"
                         value={newEx[c.id] || ''}
                         onChange={(e) => setNewEx({ ...newEx, [c.id]: e.target.value })}
                         style={{ flex: 1, minWidth: 200 }}

@@ -479,4 +479,24 @@ UPDATE api_usage SET usd = (input_tokens * CASE WHEN model LIKE 'claude-sonnet%'
                           + output_tokens * CASE WHEN model LIKE 'claude-sonnet%' THEN 10 WHEN model LIKE 'claude-haiku%' THEN 0.5 WHEN model LIKE 'claude-fable%' THEN 40 ELSE 20 END) / 1000000.0;
 `,
   },
+  {
+    version: 8,
+    name: 'lesson assessments: 4 practical tasks (recording links) and 4 multiple-choice questions per lesson',
+    sql: `
+-- One assessment per lesson. The tasks and questions live in data/lesson_assessments.json; this holds the learner's answers.
+CREATE TABLE lesson_assessments (
+  lesson_id TEXT PRIMARY KEY REFERENCES lessons(id),
+  status TEXT NOT NULL DEFAULT 'draft' CHECK (status IN ('draft','submitted','passed','needs_work')),
+  links_json TEXT NOT NULL DEFAULT '[]',
+  answers_json TEXT NOT NULL DEFAULT '[]',
+  mcq_score INTEGER,
+  submitted_at TEXT,
+  submitted_by TEXT,
+  reviewed_at TEXT,
+  reviewer TEXT,
+  review_note TEXT,
+  updated_at TEXT
+);
+`,
+  },
 ];

@@ -521,6 +521,12 @@ test('lesson review: per-objective coverage with generous scores, stored and sho
                 concerns: ['She was not sure he understands fetch vs pull.'],
                 questions: ['What does git fetch change on your computer?'],
                 analysis: 'She seems to be checking whether he understands remote vs local before moving on.',
+                hints: [{ text: 'She may be hinting that he should practise fetch on his own.', evidence_segment: 6 }],
+              },
+              learner_perspective: {
+                confident: ['Cloning'], struggles: ['fetch vs pull'], questions: ['Is fetch the same as pull?'],
+                hints: [{ text: 'He seems worried about falling behind.', evidence_segment: 3 }],
+                analysis: 'He seems keen but unsure about remotes.',
               },
               homework_reviews: [
                 { homework_id: hwOld, verdict: 'approved', evidence_segment: 7, note: 'Fariha watched him push and said it was good.' },
@@ -548,7 +554,10 @@ test('lesson review: per-objective coverage with generous scores, stored and sho
   assert.ok(e2.description);
   assert.ok(!r.objectives.some((o) => o.exercise_id === 'D9-C9-E9'), 'unknown ids dropped');
   assert.equal(r.objectives.find((o) => o.exercise_id === 'D2-C2-E4').coverage, 'not_covered');
-  assert.equal((await request(app).get('/api/lessons/L06/review')).body.overall_score, 62);
+  const stored = (await request(app).get('/api/lessons/L06/review')).body;
+  assert.equal(stored.overall_score, 62);
+  assert.equal(stored.learner_perspective.hints[0].text, 'He seems worried about falling behind.', 'the learner side is kept for the tutor');
+  assert.equal(stored.tutor_perspective.hints[0].evidence_segment, 6, 'each hint is tied to a transcript line');
   await request(app).post('/api/lessons/L01/review').send({}).expect(400);
 
   // Fariha's perspective lands in the lesson's automatic feedback entry.
@@ -681,7 +690,8 @@ test('Claude Code mode (/process-lesson): answers written in Claude Code go thro
       review: {
         objectives: [{ exercise_id: 'D2-C2-E2', coverage: 'demonstrated', score: 80, summary: 'Mohammad cloned the repo with Fariha.', evidence_segment: 2 }],
         overall_score: 60, overall_summary: 'Clone covered.', went_well: ['Clone worked'],
-        tutor_perspective: { positives: ['Clone worked'], concerns: [], questions: ['Did the clone work?'], analysis: 'She seems pleased.' },
+        tutor_perspective: { positives: ['Clone worked'], concerns: [], questions: ['Did the clone work?'], analysis: 'She seems pleased.', hints: [] },
+        learner_perspective: { confident: [], struggles: [], questions: [], hints: [], analysis: '' },
         homework_reviews: [],
       },
       brief: { covered: ['Clone'], missed: [], next_steps: ['Fetch'], how_to_run_the_lesson: ['Demo then practise'], learner_during_lesson: ['Drive the keyboard'], learner_organisation: ['One folder'] },
@@ -740,7 +750,7 @@ test('a Loom video for homework makes its objectives Demonstrated and 100% done,
   assert.ok(t.id);
   try {
     // The transcript only showed this objective as discussed (35%).
-    useExternalAnswers({ review: { objectives: [{ exercise_id: 'D2-C2-E2', coverage: 'discussed', score: 35, summary: 'Talked through.', evidence_segment: null }], overall_score: 35, overall_summary: 's', went_well: [], tutor_perspective: { positives: [], concerns: [], questions: [], analysis: '' }, homework_reviews: [] } });
+    useExternalAnswers({ review: { objectives: [{ exercise_id: 'D2-C2-E2', coverage: 'discussed', score: 35, summary: 'Talked through.', evidence_segment: null }], overall_score: 35, overall_summary: 's', went_well: [], tutor_perspective: { positives: [], concerns: [], questions: [], analysis: '', hints: [] }, learner_perspective: { confident: [], struggles: [], questions: [], hints: [], analysis: '' }, homework_reviews: [] } });
     await runLessonReview('L06', 'test');
   } finally {
     useExternalAnswers(null);

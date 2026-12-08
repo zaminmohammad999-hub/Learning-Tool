@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { api } from '../api.js';
 import { useApi, useAction } from '../hooks.js';
+import { AssessSwitch } from './LessonTests.jsx';
 import { Badge, Card, Empty, ErrorBox, Field, Loading, MasteryBadge, ProgressBar, label, today } from '../components/ui.jsx';
 
 const EVIDENCE_TYPES = ['observed_live', 'artifact_url', 'commit_or_pr', 'screen_recording', 'transcript_only', 'other'];
@@ -212,7 +213,7 @@ function Detail({ target, overview, reloadOverview }) {
   const refresh = () => { reload(); reloadOverview(); };
   return (
     <div className="stack">
-      <Card title={comp ? `${comp.id} · ${comp.title}` : `${da.id} · Domain assessment`} actions={comp ? <MasteryBadge state={comp.mastery.state} awaiting={comp.mastery.awaiting_verification} /> : da.latest_result ? <Badge status={da.latest_result} /> : <Badge>not attempted</Badge>}>
+      <Card title={comp ? `${comp.id} · ${comp.title}` : `Module ${String(da.domain_id || '').replace(/\D/g, '')} test`} actions={comp ? <MasteryBadge state={comp.mastery.state} awaiting={comp.mastery.awaiting_verification} /> : da.latest_result ? <Badge status={da.latest_result} /> : <Badge>Not tried</Badge>}>
         {comp ? (
           <>
             <p className="muted">{comp.domain_name} · Week {comp.week}, Lesson {comp.lesson_number}. <Link to={`/schedule/${comp.lesson_id}`}>Open lesson</Link></p>
@@ -223,7 +224,7 @@ function Detail({ target, overview, reloadOverview }) {
         ) : (
           <>
             <p>{da.description}</p>
-            <p className="muted">Scheduled after Lesson {da.after_lesson_id.slice(1)} (week {da.week}). Domain assessment results are tracked separately from competency mastery.</p>
+            <p className="muted">Scheduled after Lesson {da.after_lesson_id.slice(1)} (week {da.week}). Module test results are tracked separately from verified skills.</p>
           </>
         )}
         <hr />
@@ -246,8 +247,11 @@ export default function Assessments() {
     <div>
       <div className="page-head">
         <div>
-          <h1>Practical Assessments</h1>
-          <p className="muted">Each competency rubric uses its four exercises as mandatory, observable criteria. Mastery = all mandatory criteria passed independently with evidence + explicit verification.</p>
+          <h1>Assessments</h1>
+          <p className="lede">Skill and module tests are your grading checklists: each skill has 4 checks, and a skill is verified only when every check is passed independently and confirmed.</p>
+        </div>
+        <div className="row">
+          <AssessSwitch current="skill" />
         </div>
       </div>
       {data.skill_checks_due.length > 0 && (
@@ -269,8 +273,8 @@ export default function Assessments() {
                   </Link>
                 ))}
                 <Link to={`/assessments/${da.id}`} className="row between" style={{ padding: '6px 0 0', borderTop: '1px dashed var(--border)', marginTop: 4, textDecoration: 'none', color: 'inherit', fontWeight: da.id === competencyId ? 700 : 400 }}>
-                  <span>Domain assessment (after L{da.after_lesson_id.slice(1)}, wk {da.week})</span>
-                  {da.latest_result ? <Badge status={da.latest_result}>{da.latest_result} {da.latest_score}</Badge> : <Badge>not attempted</Badge>}
+                  <span>Module test · after Lesson {Number(da.after_lesson_id.slice(1))}</span>
+                  {da.latest_result ? <Badge status={da.latest_result}>{da.latest_result} {da.latest_score}</Badge> : <Badge>Not tried</Badge>}
                 </Link>
               </div>
             );

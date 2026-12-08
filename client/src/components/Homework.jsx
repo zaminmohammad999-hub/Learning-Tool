@@ -33,7 +33,7 @@ export function homeworkState(h) {
     case 'changes_requested':
       return { tone: 'warn', text: 'Needs more work' };
     default:
-      return { tone: '', text: 'Not submitted' };
+      return { tone: '', text: 'Not handed in' };
   }
 }
 
@@ -41,7 +41,9 @@ export function homeworkState(h) {
  * One homework task. Complete only when the tutor approves it: after watching a Loom video you submitted,
  * after seeing it done live, or automatically when she approves it in a recorded lesson.
  */
-export function HomeworkItem({ h, tutor = 'Fariha', onChange }) {
+const dayMonth = (iso) => new Date(`${iso}T00:00`).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
+
+export function HomeworkItem({ h, tutor = 'Fariha', onChange, showLesson = true }) {
   const act = useAction();
   const { view } = useView(); // Student view hands homework in; Tutor view decides on it
   const [mode, setMode] = useState(null); // 'submit' | 'approve'
@@ -57,14 +59,25 @@ export function HomeworkItem({ h, tutor = 'Fariha', onChange }) {
       onChange?.();
     });
   return (
-    <li style={{ marginBottom: 10 }}>
-      <div className="row between" style={{ alignItems: 'flex-start' }}>
-        <span style={{ fontSize: '0.9rem', textDecoration: h.review_status === 'approved' ? 'line-through' : undefined }}>{h.description}</span>
-        <Badge tone={st.tone}>{st.text}</Badge>
+    <li className="hw-item">
+      <div className="row between" style={{ alignItems: 'flex-start', flexWrap: 'nowrap' }}>
+        <span style={{ fontSize: 15 }}>{h.description}</span>
+        <Badge tone={st.tone}>
+          {h.review_status === 'approved' ? '✓ ' : h.review_status === 'changes_requested' ? '! ' : ''}
+          {st.text}
+        </Badge>
       </div>
-      <div className="faint" style={{ fontSize: '0.8rem' }}>
-        {h.lesson_number ? `L${h.lesson_number} · ` : ''}
-        {h.due_date ? `due ${h.due_date}` : 'no due date'}
+      <div className="faint" style={{ fontSize: 13, marginTop: 2 }}>
+        {showLesson && h.lesson_number ? `Lesson ${h.lesson_number}${h.lesson_title ? ` · ${h.lesson_title}` : ''} · ` : ''}
+        {h.due_date ? (
+          h.review_status !== 'approved' && h.review_status !== 'submitted' && h.due_date < new Date().toISOString().slice(0, 10) ? (
+            <Badge tone="bad">Past due · {dayMonth(h.due_date)}</Badge>
+          ) : (
+            `Due ${dayMonth(h.due_date)}`
+          )
+        ) : (
+          'No due date'
+        )}
         {h.submission_url && (
           <>
             {' · '}
@@ -83,7 +96,7 @@ export function HomeworkItem({ h, tutor = 'Fariha', onChange }) {
           )}
           {view === 'tutor' && (
             <button className="btn small" disabled={act.busy} onClick={() => setMode(mode === 'approve' ? null : 'approve')}>
-              {tutor}'s decision
+              Decide
             </button>
           )}
         </div>
@@ -121,12 +134,12 @@ export function HomeworkItem({ h, tutor = 'Fariha', onChange }) {
   );
 }
 
-export function HomeworkList({ items, tutor, onChange }) {
-  if (!items?.length) return <p className="faint">No homework yet.</p>;
+export function HomeworkList({ items, tutor, onChange, showLesson = true, empty = 'No homework yet.' }) {
+  if (!items?.length) return <p className="faint">{empty}</p>;
   return (
-    <ul style={{ paddingLeft: 18, margin: 0 }}>
+    <ul className="hw-list">
       {items.map((h) => (
-        <HomeworkItem key={h.id} h={h} tutor={tutor} onChange={onChange} />
+        <HomeworkItem key={h.id} h={h} tutor={tutor} onChange={onChange} showLesson={showLesson} />
       ))}
     </ul>
   );

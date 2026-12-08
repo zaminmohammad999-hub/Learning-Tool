@@ -1,0 +1,555 @@
+{
+  "_about": "Per-lesson assessment: 4 practical tasks (one per lesson exercise, handed in as a screen-recording link) and 4 multiple-choice questions, plus what mastery of the lesson looks like in practice. 'answer' is the index of the correct option.",
+  "L01": {
+    "practical": [
+      "Show VS Code installed and open. Open the Extensions view and name 3 extensions you have installed and what each one is for.",
+      "Open a project and visit Explorer, Search, Source Control, two editor tabs and the integrated terminal. Say out loud what each one is for.",
+      "Create a new project folder with a sensible structure (for example docs/ and src/), add two files, then rename and move one of them.",
+      "Show one folder that only exists on your computer and one repository on GitHub. Explain the difference and how they stay in step."
+    ],
+    "mcq": [
+      { "q": "Where in VS Code do you see every file and folder in your project?", "options": ["Explorer", "Extensions", "Source Control", "Output panel"], "answer": 0, "why": "Explorer is the file tree of the open folder." },
+      { "q": "What does opening a folder (rather than a single file) in VS Code give you?", "options": ["Nothing extra", "A workspace: the whole project in Explorer, Search across all files and Source Control", "A faster editor", "An automatic backup"], "answer": 1, "why": "A workspace lets VS Code understand the whole project, not just one file." },
+      { "q": "Which keyboard shortcut opens the integrated terminal on Windows?", "options": ["Ctrl + S", "Ctrl + `", "Ctrl + P", "Alt + F4"], "answer": 1, "why": "Ctrl + backtick toggles the integrated terminal." },
+      { "q": "A folder on your PC and a repository on GitHub with the same name are…", "options": ["Automatically always identical", "Two separate copies that only match after you push or pull", "The same thing stored twice by Windows", "Linked by OneDrive"], "answer": 1, "why": "Local and remote copies are separate until you sync them with Git." }
+    ],
+    "mastery": {
+      "summary": "You can set up and move around a coding workspace without help.",
+      "examples": [
+        "Open any project someone sends you and find the file you need in under a minute.",
+        "Set up VS Code on a new laptop with your extensions and settings in one sitting.",
+        "Keep your projects in a tidy folder structure instead of files scattered on the Desktop.",
+        "Explain to someone why the copy on your PC and the copy on GitHub can be different."
+      ]
+    }
+  },
+  "L02": {
+    "practical": [
+      "In PowerShell, use pwd, cd and Get-ChildItem to move into a project folder and list what is in it. Explain each command as you run it.",
+      "Create a file, rename it, move it into another folder and delete it from the terminal. Show how you checked before deleting.",
+      "Run node --version and npm install in a project, then start its development server and open it in the browser.",
+      "Cause a 'path not found' error on purpose, read the message, fix it, and show one environment variable with $env:."
+    ],
+    "mcq": [
+      { "q": "Which command shows the folder you are currently in?", "options": ["ls", "pwd", "cd ..", "whoami"], "answer": 1, "why": "pwd prints the working directory." },
+      { "q": "What does cd .. do?", "options": ["Deletes the folder", "Moves up one folder", "Lists hidden files", "Opens VS Code"], "answer": 1, "why": ".. means the parent folder." },
+      { "q": "Before running Remove-Item -Recurse on a folder, the safest step is to…", "options": ["Run it twice", "List the folder with Get-ChildItem and check the path", "Restart the PC", "Close VS Code"], "answer": 1, "why": "Look at the target first; a recursive delete cannot be undone." },
+      { "q": "npm run dev usually…", "options": ["Publishes the app to the internet", "Starts a local development server", "Deletes node_modules", "Creates a Git commit"], "answer": 1, "why": "The dev script runs the app locally while you work on it." }
+    ],
+    "mastery": {
+      "summary": "You are comfortable in the terminal and can start and stop a project yourself.",
+      "examples": [
+        "Clone a project, install its packages and get it running locally without asking anyone.",
+        "Read a terminal error such as 'command not found' or 'path not found' and know where to look.",
+        "Find, move and clean up files from PowerShell faster than with the mouse.",
+        "Set an environment variable for a session and explain why secrets go there instead of in code."
+      ]
+    }
+  },
+  "L03": {
+    "practical": [
+      "Open an HTML, a CSS, a JavaScript, a JSON and a Markdown file and explain in one sentence what each type of file does.",
+      "In a real project, point to package.json, .env, src/ and one config file and explain what each one is for.",
+      "Using a project you know, show which part is the frontend, which is the backend/server and where the data is stored.",
+      "Open a project you have not seen before and give a 2-minute tour of its folder structure."
+    ],
+    "mcq": [
+      { "q": "Which file lists a Node project's dependencies and scripts?", "options": ["README.md", "package.json", ".gitignore", "index.html"], "answer": 1, "why": "package.json holds the dependencies and npm scripts." },
+      { "q": "Why should .env never be committed to GitHub?", "options": ["It is too large", "It holds secrets such as API keys", "Git cannot read it", "It slows down the app"], "answer": 1, "why": "Anyone who can see the repository could use the keys." },
+      { "q": "Which part of an app runs in the user's browser?", "options": ["The database", "The frontend", "The server", "The .env file"], "answer": 1, "why": "The frontend is the HTML, CSS and JavaScript the browser runs." },
+      { "q": "CSS is used for…", "options": ["Storing data", "Styling and layout", "Server logic", "Version control"], "answer": 1, "why": "CSS controls how the page looks." }
+    ],
+    "mastery": {
+      "summary": "You can open any web project and understand how it fits together.",
+      "examples": [
+        "Look at a new repository and say which folder holds the frontend, the backend and the configuration.",
+        "Tell Claude exactly which file to change instead of describing it vaguely.",
+        "Spot a secret that has been put in the wrong file and move it into .env.",
+        "Explain to a client in plain words what the frontend, backend and database of their app do."
+      ]
+    }
+  },
+  "L04": {
+    "practical": [
+      "Start a simple website locally and open it in the browser at its localhost address.",
+      "Change some visible text or a colour in the code, save, and show the change appear in the browser.",
+      "Open the browser developer console and the VS Code Problems panel and explain one message from each.",
+      "Introduce one error on purpose (for example a typo in a variable name), show the error, then find and fix it."
+    ],
+    "mcq": [
+      { "q": "What does localhost:5173 refer to?", "options": ["A website on the internet", "A server running on your own computer, on port 5173", "A GitHub page", "A database"], "answer": 1, "why": "localhost is your own machine; the number is the port." },
+      { "q": "Where do you see JavaScript errors from a web page?", "options": ["The browser developer console (F12)", "The Windows Event Viewer", "GitHub Issues", "package.json"], "answer": 0, "why": "The browser console shows runtime errors and logs." },
+      { "q": "You save a change but the page does not update. A good first step is…", "options": ["Reinstall Windows", "Check the dev server is still running and refresh the page", "Delete the project", "Commit the change"], "answer": 1, "why": "Most often the server stopped or the page needs a refresh." },
+      { "q": "An error says 'x is not defined' on line 12. What does that usually mean?", "options": ["The internet is down", "A variable is used before it is created or is misspelled", "The file is too big", "Git is broken"], "answer": 1, "why": "Read the message and line number; it points to the problem." }
+    ],
+    "mastery": {
+      "summary": "You can run a project, change it and fix simple errors on your own.",
+      "examples": [
+        "Make a small change a client asks for, check it in the browser and confirm it works.",
+        "Read an error in the console and go straight to the right file and line.",
+        "Tell the difference between 'the server isn't running' and 'the code has a bug'.",
+        "Give Claude the exact error text instead of 'it doesn't work'."
+      ]
+    }
+  },
+  "L05": {
+    "practical": [
+      "Explain, using your own project, the difference between Git and GitHub and between the local and remote copy.",
+      "Create a new folder, run git init and git status, and explain what git status is telling you.",
+      "Change two files, stage only one with git add, commit it with a clear message, and show git status before and after.",
+      "Show git log --oneline, then create a .gitignore that ignores node_modules and .env, and prove it works with git status."
+    ],
+    "mcq": [
+      { "q": "Git is… and GitHub is…", "options": ["The same thing", "A version-control tool on your PC; a website that hosts Git repositories", "A website; a programming language", "A text editor; a browser"], "answer": 1, "why": "Git tracks changes locally; GitHub stores repositories online." },
+      { "q": "What does git add do?", "options": ["Uploads to GitHub", "Stages changes so they go into the next commit", "Creates a new branch", "Deletes a file"], "answer": 1, "why": "Staging chooses what the next commit will contain." },
+      { "q": "Which file tells Git which files to ignore?", "options": [".env", ".gitignore", "README.md", "git.config"], "answer": 1, "why": ".gitignore lists patterns Git should not track." },
+      { "q": "A good commit message is…", "options": ["'update'", "A short description of what changed and why", "Your name", "The date"], "answer": 1, "why": "It makes history readable later." }
+    ],
+    "mastery": {
+      "summary": "You save your work safely with Git and can see what changed.",
+      "examples": [
+        "Commit after every working change so you can always go back.",
+        "Look at git status and know exactly what will and will not be saved.",
+        "Keep secrets and node_modules out of the repository from day one.",
+        "Read the history of a project to see when something changed."
+      ]
+    }
+  },
+  "L06": {
+    "practical": [
+      "Create one private and one public repository on GitHub and explain when you would choose each.",
+      "Clone a repository from GitHub to your PC and open it in VS Code.",
+      "Make a commit and git push it; change something on GitHub and git pull it; explain what git fetch does differently.",
+      "Run git remote -v, explain what origin is, and show how you are signed in to GitHub."
+    ],
+    "mcq": [
+      { "q": "git push…", "options": ["Downloads changes", "Sends your local commits to the remote repository", "Creates a branch", "Undoes a commit"], "answer": 1, "why": "Push uploads commits." },
+      { "q": "What is the difference between git fetch and git pull?", "options": ["None", "fetch downloads changes without merging; pull downloads and merges", "fetch deletes; pull creates", "pull only works on GitHub"], "answer": 1, "why": "pull = fetch + merge." },
+      { "q": "'origin' usually means…", "options": ["The first commit", "The default name of the remote repository you cloned from", "The main branch", "Your PC"], "answer": 1, "why": "origin is the default remote name." },
+      { "q": "A repository holding client data should be…", "options": ["Public", "Private", "Forked", "Archived"], "answer": 1, "why": "Private repositories are only visible to people you invite." }
+    ],
+    "mastery": {
+      "summary": "Your work lives safely on GitHub and you can move it between machines.",
+      "examples": [
+        "Start work on your laptop, push, and carry on from your PC after a pull.",
+        "Clone any repository someone shares and run it.",
+        "Choose correctly between a private and a public repository for a project.",
+        "Fix 'rejected, fetch first' by pulling before you push."
+      ]
+    }
+  },
+  "L07": {
+    "practical": [
+      "Create a feature branch, switch between it and main, and show with git branch which one you are on.",
+      "Change and commit files on the feature branch and show that main is unchanged.",
+      "Push the branch to GitHub and open a pull request with a clear title and description.",
+      "Merge the pull request. Create a simple conflict on purpose and resolve it."
+    ],
+    "mcq": [
+      { "q": "Why work on a feature branch?", "options": ["It is faster", "To keep main working while you build and test a change", "Branches are required by Windows", "To hide code from GitHub"], "answer": 1, "why": "Branches isolate unfinished work." },
+      { "q": "Which command creates a branch and switches to it?", "options": ["git branch -d new", "git switch -c new", "git merge new", "git push new"], "answer": 1, "why": "git switch -c (or git checkout -b) creates and switches." },
+      { "q": "A pull request is…", "options": ["A request to download code", "A proposal to merge one branch into another, with review", "A Git error", "A backup"], "answer": 1, "why": "PRs are how changes are reviewed before merging." },
+      { "q": "A merge conflict happens when…", "options": ["The internet drops", "Two branches change the same lines differently", "A file is too large", "You forget to commit"], "answer": 1, "why": "Git cannot decide which version of the lines to keep." }
+    ],
+    "mastery": {
+      "summary": "You can build a change safely on its own branch and merge it.",
+      "examples": [
+        "Try a risky idea on a branch and throw it away if it fails, with main untouched.",
+        "Open a pull request that someone else can review.",
+        "Resolve a simple conflict instead of panicking or deleting the folder.",
+        "Keep main always in a working state that could be deployed."
+      ]
+    }
+  },
+  "L08": {
+    "practical": [
+      "Invite a collaborator to a private repository and show where you set their permission level.",
+      "Share a repository link, then fork a public repository and explain the difference between a fork and a clone.",
+      "Create a GitHub Issue, and leave a review comment on a pull request.",
+      "Reproduce or describe an access error (for example 403), fix it, and restore an earlier version of a file with Git."
+    ],
+    "mcq": [
+      { "q": "A fork is…", "options": ["A copy of someone else's repository under your own GitHub account", "A branch", "A merge conflict", "A deleted repository"], "answer": 0, "why": "Forks are your own copy on GitHub." },
+      { "q": "GitHub Issues are used to…", "options": ["Store passwords", "Track bugs, tasks and ideas", "Deploy the app", "Run tests"], "answer": 1, "why": "Issues are a to-do and bug tracker." },
+      { "q": "You get 'Permission denied (403)' when pushing. Most likely…", "options": ["The code has a bug", "You are not signed in as an account with write access", "The branch is too long", "The repository is public"], "answer": 1, "why": "403 means authenticated but not allowed." },
+      { "q": "Which command can bring back an earlier version of one file?", "options": ["git restore --source <commit> <file>", "git push --force", "git init", "git clone"], "answer": 0, "why": "git restore (or checkout) can restore a file from a commit." }
+    ],
+    "mastery": {
+      "summary": "You can work with other people on GitHub and recover from mistakes.",
+      "examples": [
+        "Give a developer access to your project with the right permission, and remove it later.",
+        "Log bugs as Issues and review someone's pull request.",
+        "Recover a file you broke last week from Git history.",
+        "Diagnose 'permission denied' without deleting and re-cloning."
+      ]
+    }
+  },
+  "L09": {
+    "practical": [
+      "Show Claude Code running both in VS Code and in the terminal, inside one of your projects.",
+      "Explain how Claude Code asks for permission, which tools it uses and how it knows about your project.",
+      "Ask Claude for a small change and show how you read the diff before accepting it.",
+      "Point out, in one session, which changes were file edits by Claude and which were commands it ran in the terminal."
+    ],
+    "mcq": [
+      { "q": "Before accepting an edit from Claude Code you should…", "options": ["Accept straight away", "Read the diff and check it does what you asked", "Restart VS Code", "Delete the file"], "answer": 1, "why": "You stay responsible for what goes into the code." },
+      { "q": "Claude Code knows about your project because…", "options": ["It has seen every project online", "It reads files in the folder you open it in", "GitHub tells it", "It guesses"], "answer": 1, "why": "Its context comes from your working directory and what it reads." },
+      { "q": "A permission prompt from Claude Code means…", "options": ["An error", "It wants to run a tool or command and is asking you first", "It has finished", "Your credit is out"], "answer": 1, "why": "Permissions keep you in control of actions." },
+      { "q": "Which is a terminal command rather than a file edit?", "options": ["Changing a heading in App.jsx", "npm install", "Adding a CSS rule", "Renaming a variable"], "answer": 1, "why": "npm install runs in the terminal." }
+    ],
+    "mastery": {
+      "summary": "You use Claude Code as a careful pair-programmer, not a black box.",
+      "examples": [
+        "Ask Claude Code for a change and review every line before accepting.",
+        "Decline a command you don't understand and ask what it does first.",
+        "Tell when Claude changed files versus ran something on your machine.",
+        "Use Git to undo a change Claude made that you didn't want."
+      ]
+    }
+  },
+  "L10": {
+    "practical": [
+      "Take one idea for your app and turn it into a short written requirements spec.",
+      "Add objectives, constraints and acceptance criteria to that spec.",
+      "Split a large feature into 3–5 small changes that could each be built and checked on their own.",
+      "Run one change through plan → implement → test → review with Claude Code and show each step."
+    ],
+    "mcq": [
+      { "q": "Acceptance criteria are…", "options": ["The price", "Checks that say when a feature is done and working", "A list of bugs", "The file names"], "answer": 1, "why": "They define 'done' in testable terms." },
+      { "q": "Why break a big request into smaller changes?", "options": ["Claude charges less per word", "Each piece is easier to check, test and undo", "It looks busier", "Git requires it"], "answer": 1, "why": "Small steps fail small." },
+      { "q": "Which is a constraint?", "options": ["'Make it nice'", "'Must work on a phone and not change the database'", "'Add a button'", "'Thanks'"], "answer": 1, "why": "Constraints limit how something may be built." },
+      { "q": "In plan → implement → test → review, the plan step is for…", "options": ["Writing code", "Agreeing what will change before any code is written", "Deploying", "Fixing typos"], "answer": 1, "why": "Plans catch misunderstandings early." }
+    ],
+    "mastery": {
+      "summary": "You can tell Claude exactly what to build and know when it is done.",
+      "examples": [
+        "Write a one-page spec that a developer or Claude could build from without questions.",
+        "Turn 'build me a CRM' into ten small, testable steps.",
+        "Reject a result because it fails an acceptance criterion, and say which one.",
+        "Get the right feature on the first or second attempt instead of the fifth."
+      ]
+    }
+  },
+  "L11": {
+    "practical": [
+      "Build a simple dashboard page with Claude Code and show it running.",
+      "Add navigation, a form, a table and a filter to it.",
+      "Open the generated frontend and backend files and explain what each part does.",
+      "Change the interface (for example add a column) and show that the existing features still work."
+    ],
+    "mcq": [
+      { "q": "A filter on a table should…", "options": ["Delete rows", "Show only the rows that match, without changing the data", "Sort alphabetically only", "Export to Excel"], "answer": 1, "why": "Filters change the view, not the data." },
+      { "q": "A form usually sends its data to…", "options": ["The CSS file", "The backend through an API request", "GitHub", "The browser console"], "answer": 1, "why": "The backend saves or processes it." },
+      { "q": "After asking Claude to change one page, the best check is to…", "options": ["Assume the rest still works", "Click through the other features you already had", "Delete the old code", "Push straight away"], "answer": 1, "why": "Changes can break things elsewhere." },
+      { "q": "Why understand generated code instead of just using it?", "options": ["You can't run it otherwise", "So you can change, debug and explain it later", "It is required by law", "It makes it faster"], "answer": 1, "why": "You own the code once it's in your project." }
+    ],
+    "mastery": {
+      "summary": "You can build a working internal tool with Claude and keep it working as it grows.",
+      "examples": [
+        "Build a client dashboard with a table, filters and a form in an afternoon.",
+        "Add a feature without breaking the ones that already work.",
+        "Explain to a client which part of their app does what.",
+        "Spot when generated code is more complicated than it needs to be."
+      ]
+    }
+  },
+  "L12": {
+    "practical": [
+      "Find an error using server logs and the browser developer tools, and show where you found it.",
+      "Give Claude the evidence (error text, steps, logs) and have it diagnose the issue.",
+      "Create and run one basic automated test and show it passing (and failing when you break the code).",
+      "Make a change that goes wrong, then use Git to get back to the last working version."
+    ],
+    "mcq": [
+      { "q": "The most useful thing to give Claude when something breaks is…", "options": ["'It doesn't work'", "The exact error, what you did and what you expected", "A screenshot of the desktop", "Your password"], "answer": 1, "why": "Evidence lets it diagnose instead of guess." },
+      { "q": "An automated test is…", "options": ["A person clicking around", "Code that checks other code gives the expected result", "A type of error", "A Git branch"], "answer": 1, "why": "Tests can be re-run after every change." },
+      { "q": "The Network tab in browser developer tools shows…", "options": ["Wi-Fi strength", "Requests the page made and their responses", "Git history", "CSS only"], "answer": 1, "why": "Use it to see failing API calls." },
+      { "q": "A change broke the app and you have not committed it. The quickest way back is…", "options": ["Reinstall VS Code", "git restore . (or git stash) to discard the uncommitted changes", "git push", "Delete node_modules"], "answer": 1, "why": "Git returns files to the last commit." }
+    ],
+    "mastery": {
+      "summary": "When something breaks you find out why with evidence, and you can always get back.",
+      "examples": [
+        "Trace a blank page to a failing API call in the Network tab.",
+        "Get Claude to fix a bug in one go by giving it the logs and steps.",
+        "Write a test so the same bug can't come back unnoticed.",
+        "Undo a bad change in seconds with Git instead of fixing it by hand."
+      ]
+    }
+  },
+  "L13": {
+    "practical": [
+      "Explain what CLAUDE.md and AGENTS.md are and the difference between user-level and project-level instructions.",
+      "Create a CLAUDE.md for one of your existing projects.",
+      "Add the architecture, coding conventions and boundaries (what Claude must not do) to it.",
+      "Give Claude two tasks and show that it follows your CLAUDE.md both times."
+    ],
+    "mcq": [
+      { "q": "CLAUDE.md is…", "options": ["A log file", "Instructions Claude Code reads at the start of every session in that project", "A database", "A test"], "answer": 1, "why": "It gives Claude standing project context." },
+      { "q": "Which belongs in CLAUDE.md?", "options": ["API keys", "How to run the tests and which folders hold what", "Your bank details", "Every line of code"], "answer": 1, "why": "Conventions and commands, never secrets." },
+      { "q": "An 'operational boundary' is…", "options": ["A firewall", "A rule such as 'never push to main' or 'ask before deleting files'", "A screen size", "A Git branch"], "answer": 1, "why": "Boundaries limit what Claude may do." },
+      { "q": "How do you check instructions are working?", "options": ["Assume they are", "Give tasks that should trigger them and see if Claude follows them", "Delete the file", "Ask GitHub"], "answer": 1, "why": "Test instructions like code." }
+    ],
+    "mastery": {
+      "summary": "Claude works the way your project needs without you repeating yourself.",
+      "examples": [
+        "Set up a new project so Claude follows your conventions from the first prompt.",
+        "Stop Claude from repeating a mistake by adding one line to CLAUDE.md.",
+        "Keep risky actions (deploys, deletes) behind an 'ask me first' rule.",
+        "Hand a project to someone else and have their Claude behave the same way."
+      ]
+    }
+  },
+  "L14": {
+    "practical": [
+      "Open an example SKILL.md and explain its structure: name, description and instructions.",
+      "Create a skill folder and write a reusable skill for a task you repeat.",
+      "Add a reference file, the inputs the skill needs and checks on its output.",
+      "Build the GTM cost-analysis skill and run it on sample data."
+    ],
+    "mcq": [
+      { "q": "A skill is…", "options": ["A Claude subscription", "A packaged, reusable set of instructions (and files) Claude loads for a type of task", "A browser extension", "A Git command"], "answer": 1, "why": "Skills package repeatable know-how." },
+      { "q": "The description in SKILL.md matters because…", "options": ["It sets the price", "Claude uses it to decide when to use the skill", "It is shown on GitHub", "It is required by Windows"], "answer": 1, "why": "Descriptions drive when a skill triggers." },
+      { "q": "Output checks in a skill are there to…", "options": ["Slow it down", "Make sure the result meets a standard before it's handed over", "Count tokens", "Encrypt data"], "answer": 1, "why": "Checks catch bad output." },
+      { "q": "When is a skill better than a one-off prompt?", "options": ["Never", "When you do the same kind of task again and again", "Only for coding", "Only for images"], "answer": 1, "why": "Skills save re-explaining." }
+    ],
+    "mastery": {
+      "summary": "You turn repeated work into reusable skills that give consistent results.",
+      "examples": [
+        "Package your GTM cost analysis so any new client's numbers go through the same steps.",
+        "Write a skill that a teammate can use without you explaining it.",
+        "Add checks so a skill rejects incomplete input instead of guessing.",
+        "Improve a skill once and have every future run benefit."
+      ]
+    }
+  },
+  "L15": {
+    "practical": [
+      "Explain, with an example each, when you would use an agent, a skill and an ordinary prompt.",
+      "Create an agent definition with a clear, specific role.",
+      "Give it its allowed tools, constraints and the format of its output.",
+      "Build a reporting agent and show the main session delegating a task to it."
+    ],
+    "mcq": [
+      { "q": "A subagent is useful when…", "options": ["You want one quick answer", "A specialised task can run with its own role, tools and context", "You need a bigger screen", "The internet is slow"], "answer": 1, "why": "Subagents specialise and keep context separate." },
+      { "q": "Limiting an agent's tools…", "options": ["Makes it useless", "Reduces risk and keeps it focused on its job", "Costs more", "Is not possible"], "answer": 1, "why": "Least privilege applies to agents too." },
+      { "q": "Defining the expected output format helps because…", "options": ["It looks neat", "The result can be checked and used by the next step", "Agents need it to start", "It saves storage"], "answer": 1, "why": "Structured output is easy to check and pass on." },
+      { "q": "Which is the best fit for an agent rather than a skill?", "options": ["A fixed checklist", "A role that investigates and reports back on its own", "A spelling correction", "A single translation"], "answer": 1, "why": "Agents act; skills instruct." }
+    ],
+    "mastery": {
+      "summary": "You can create specialist AI helpers with clear jobs and limits.",
+      "examples": [
+        "Set up a reporting agent that produces the same weekly report every time.",
+        "Give a research agent read-only tools so it can't change anything.",
+        "Explain to a client why a task needs an agent, a skill or just a prompt.",
+        "Have the main session hand off work and check what comes back."
+      ]
+    }
+  },
+  "L16": {
+    "practical": [
+      "Design (on paper or in a doc) a coordinating agent with 2–3 specialist roles and show it.",
+      "Build a workflow where one agent analyses and another writes the report.",
+      "Define the structured output each step must return and validate it.",
+      "Add a step that asks for your approval before anything external happens (sending, posting, deploying)."
+    ],
+    "mcq": [
+      { "q": "A coordinating agent…", "options": ["Does every task itself", "Splits work, delegates to specialists and combines the results", "Only answers questions", "Replaces Git"], "answer": 1, "why": "It orchestrates the others." },
+      { "q": "Why validate structured output between steps?", "options": ["It's decoration", "So one bad result doesn't silently flow into the next step", "To save money", "Because JSON is required"], "answer": 1, "why": "Validation stops errors spreading." },
+      { "q": "Which action should require human approval?", "options": ["Reading a file", "Sending an email to a client", "Summarising notes", "Listing tools"], "answer": 1, "why": "External actions are hard to undo." },
+      { "q": "The main risk of a long agent chain with no checks is…", "options": ["It's too fast", "Small errors compound and nobody notices", "It uses less memory", "Nothing"], "answer": 1, "why": "Check between steps." }
+    ],
+    "mastery": {
+      "summary": "You can run a small team of agents safely, with you approving anything external.",
+      "examples": [
+        "Automate 'analyse this data and draft the client report' with an approval step before sending.",
+        "Spot which step in a multi-agent workflow produced a bad result.",
+        "Design a workflow a client can trust because it never acts without sign-off.",
+        "Reuse the same workflow on a new client by changing the inputs only."
+      ]
+    }
+  },
+  "L17": {
+    "practical": [
+      "Explain endpoints, JSON, GET, POST and error responses using one real API's documentation.",
+      "Read an API's docs and make one authenticated test request (for example in the browser, Postman or curl).",
+      "Retrieve sample data and walk through the structure of the JSON response.",
+      "Show or describe a rate-limit (429) and another error response, and explain how your code should handle each."
+    ],
+    "mcq": [
+      { "q": "GET is used to… and POST to…", "options": ["delete; update", "read data; send or create data", "log in; log out", "upload images; download images"], "answer": 1, "why": "GET reads, POST creates or submits." },
+      { "q": "A 401 response usually means…", "options": ["Success", "Not authenticated: missing or wrong API key", "Server crashed", "Too many requests"], "answer": 1, "why": "401 is about credentials." },
+      { "q": "A 429 response means…", "options": ["Not found", "Too many requests: slow down and retry later", "Bad JSON", "Payment required"], "answer": 1, "why": "429 is rate limiting." },
+      { "q": "Where should an API key live in your app?", "options": ["In the frontend code", "In an environment variable on the server", "In the README", "In the URL bar"], "answer": 1, "why": "Keys in the browser can be stolen." }
+    ],
+    "mastery": {
+      "summary": "You can connect an app to any reasonable API and handle what comes back.",
+      "examples": [
+        "Read a new API's documentation and get real data out of it the same day.",
+        "Know from a status code whether the problem is your key, your request or their server.",
+        "Make your app wait and retry on rate limits instead of crashing.",
+        "Keep API keys on the server, never in the browser."
+      ]
+    }
+  },
+  "L18": {
+    "practical": [
+      "Explain MCP servers, clients, tools and resources using one MCP server as the example.",
+      "Configure an MCP integration in Claude Code.",
+      "List the tools it provides and run one read-only operation.",
+      "Explain, for one task, whether you would use MCP or call the API directly, and why."
+    ],
+    "mcq": [
+      { "q": "MCP stands for…", "options": ["Main Code Program", "Model Context Protocol", "Multi Cloud Platform", "Managed Claude Plan"], "answer": 1, "why": "It's a standard way to give models tools and data." },
+      { "q": "In MCP, the server…", "options": ["Is always on the internet", "Provides tools and resources the AI client can use", "Stores your Git history", "Runs the browser"], "answer": 1, "why": "Servers expose capabilities to clients." },
+      { "q": "Why test a read-only tool first?", "options": ["It's faster", "It proves the connection works without risk of changing anything", "Write tools don't exist", "It's required"], "answer": 1, "why": "Prove access safely first." },
+      { "q": "MCP is a good choice over a direct API call when…", "options": ["You need Claude to use the service as a tool during a conversation", "You need the fastest possible batch job", "You have no internet", "Never"], "answer": 0, "why": "MCP plugs services into the assistant." }
+    ],
+    "mastery": {
+      "summary": "You can plug outside services into Claude and use them safely.",
+      "examples": [
+        "Connect Claude to a client's Google Sheets or CRM and query it in plain English.",
+        "Check what an MCP server can do before trusting it with write access.",
+        "Decide between an MCP integration and a scripted API call for a job.",
+        "Troubleshoot an MCP server that isn't showing up."
+      ]
+    }
+  },
+  "L19": {
+    "practical": [
+      "Explain when you would use a file, a spreadsheet or a database for the same data.",
+      "Create a simple table and run SELECT, INSERT and a WHERE query on it.",
+      "Show two related tables (for example clients and invoices) and one validation rule.",
+      "Connect data from your table to a simple dashboard view."
+    ],
+    "mcq": [
+      { "q": "Which SQL statement reads data?", "options": ["INSERT", "SELECT", "DELETE", "CREATE"], "answer": 1, "why": "SELECT queries rows." },
+      { "q": "A relationship between tables usually uses…", "options": ["Colours", "A key: an id in one table referenced by another", "File names", "Passwords"], "answer": 1, "why": "Foreign keys link records." },
+      { "q": "When does a database beat a spreadsheet?", "options": ["Never", "Many users, lots of records, and rules the data must follow", "For one quick list", "For printing"], "answer": 1, "why": "Databases enforce structure and scale." },
+      { "q": "Data validation means…", "options": ["Backing up", "Rejecting data that breaks the rules (for example a missing email)", "Encrypting", "Sorting"], "answer": 1, "why": "Bad data is stopped at the door." }
+    ],
+    "mastery": {
+      "summary": "You can store an app's data properly and query it.",
+      "examples": [
+        "Move a client's messy spreadsheet into a proper table with rules.",
+        "Answer 'how many invoices are overdue?' with one query.",
+        "Design two linked tables for clients and their projects.",
+        "Show live database numbers on a dashboard."
+      ]
+    }
+  },
+  "L20": {
+    "practical": [
+      "Build a simple workflow in n8n (or a similar tool) and show it running.",
+      "Make it pull data from an API or a spreadsheet.",
+      "Transform the data and have AI write a short summary of it.",
+      "Make one step fail on purpose, show what happens, and write down the recovery steps."
+    ],
+    "mcq": [
+      { "q": "An automation workflow is…", "options": ["A Git branch", "A chain of steps that runs on a trigger without manual work", "A CSS style", "A database"], "answer": 1, "why": "Trigger → steps → result." },
+      { "q": "A trigger could be…", "options": ["A schedule, a new row or a webhook", "A Git commit message", "A font", "A password"], "answer": 0, "why": "Triggers start the workflow." },
+      { "q": "Why test failures on purpose?", "options": ["For fun", "So you know what breaks and how to recover before it happens for real", "It is faster", "To use credit"], "answer": 1, "why": "Plan for failure." },
+      { "q": "Before AI summarises data, transforming it means…", "options": ["Deleting it", "Cleaning and shaping it so the summary is accurate", "Translating it", "Printing it"], "answer": 1, "why": "Garbage in, garbage out." }
+    ],
+    "mastery": {
+      "summary": "You can automate a repeated business task end to end and keep it reliable.",
+      "examples": [
+        "Send a weekly AI summary of new leads from a spreadsheet automatically.",
+        "Know what happens when an API in the workflow is down, and how to restart it.",
+        "Replace an hour of copy-and-paste with a workflow.",
+        "Document a workflow so someone else can fix it."
+      ]
+    }
+  },
+  "L21": {
+    "practical": [
+      "Build a chatbot interface connected to an AI model and show a conversation.",
+      "Add one tool or data query the chatbot can use (for example look up a record).",
+      "Show the bot remembering context across messages and retrieving the right data.",
+      "Ask a question where you know the answer from the data and show you checked the bot's reply against it."
+    ],
+    "mcq": [
+      { "q": "Giving a chatbot a 'tool' means…", "options": ["A nicer design", "It can call a function, for example query your data, during the conversation", "A faster model", "A new language"], "answer": 1, "why": "Tools let models act and look things up." },
+      { "q": "Conversational context is…", "options": ["The chat colours", "The earlier messages the model sees when answering", "The user's IP", "The API key"], "answer": 1, "why": "Context makes follow-ups work." },
+      { "q": "Why check answers against the real data?", "options": ["Models are always right", "Models can sound confident and still be wrong", "It's required by GitHub", "To use more credit"], "answer": 1, "why": "Verify, don't trust." },
+      { "q": "Retrieval means…", "options": ["Deleting old chats", "Fetching relevant data to give the model before it answers", "Exporting to PDF", "Restarting the server"], "answer": 1, "why": "Grounding the answer in real data." }
+    ],
+    "mastery": {
+      "summary": "You can build an AI assistant that answers from real data and can prove it.",
+      "examples": [
+        "Build a chatbot that answers questions about a client's own records.",
+        "Catch and fix a case where the bot made something up.",
+        "Add a new lookup tool to an existing bot.",
+        "Explain to a client how the bot gets its answers."
+      ]
+    }
+  },
+  "L22": {
+    "practical": [
+      "Show where your app's API keys are stored and prove they are not in the code or on GitHub.",
+      "Explain who can log in to your app, what each person can see, and which data is sensitive.",
+      "Deploy a small app to a hosting service (for example Vercel) and open the live URL.",
+      "Test the deployed app, find one error in the deployment logs and explain it."
+    ],
+    "mcq": [
+      { "q": "If an API key is pushed to a public GitHub repository you should…", "options": ["Delete the commit and carry on", "Revoke the key immediately and create a new one", "Make the repository private and do nothing else", "Ignore it"], "answer": 1, "why": "Assume it's already copied; rotate it." },
+      { "q": "Authentication answers… and authorisation answers…", "options": ["who are you?; what are you allowed to do?", "how fast?; how much?", "where?; when?", "which browser?; which OS?"], "answer": 0, "why": "Identity vs permissions." },
+      { "q": "Environment variables on a host like Vercel are for…", "options": ["Styling", "Secrets and settings that differ between your PC and production", "Images", "Git history"], "answer": 1, "why": "Config lives outside the code." },
+      { "q": "The app works locally but not when deployed. First look at…", "options": ["The deployment logs", "Your mouse", "The README", "The favicon"], "answer": 0, "why": "Logs show what failed on the host." }
+    ],
+    "mastery": {
+      "summary": "You can put an app online safely and fix it when the live version breaks.",
+      "examples": [
+        "Deploy a client's app with its secrets kept out of the code.",
+        "Give two people different access levels in the same app.",
+        "Fix a deployment that works locally but not online by reading the logs.",
+        "Know what to do in the first 5 minutes after a key leaks."
+      ]
+    }
+  },
+  "L23": {
+    "practical": [
+      "Choose one GTM OS feature and write its acceptance criteria.",
+      "Create a feature branch and a written implementation plan for it.",
+      "Build a working vertical slice of the feature with Claude Code and show it working.",
+      "Run the tests, review the changes and open a pull request."
+    ],
+    "mcq": [
+      { "q": "A vertical slice is…", "options": ["Only the database part", "A thin piece of a feature that works end to end: screen, logic and data", "A CSS layout", "A Git command"], "answer": 1, "why": "It proves the whole path works." },
+      { "q": "Why write acceptance criteria before building?", "options": ["They are optional", "So you and Claude agree what 'done' means", "To fill time", "For billing"], "answer": 1, "why": "Criteria guide and check the build." },
+      { "q": "Before opening the pull request you should…", "options": ["Skip tests", "Run the tests and read through your own changes", "Delete the branch", "Force-push to main"], "answer": 1, "why": "Review yourself first." },
+      { "q": "An implementation plan mainly lists…", "options": ["The steps and files that will change, in order", "Your hours", "The colours", "Your passwords"], "answer": 0, "why": "It turns the spec into steps." }
+    ],
+    "mastery": {
+      "summary": "You can take a real feature from idea to a reviewable pull request.",
+      "examples": [
+        "Deliver a client feature with criteria, a plan, working code and tests.",
+        "Show a working slice early instead of a half-finished whole.",
+        "Open a pull request someone else could review and merge with confidence.",
+        "Estimate a feature by breaking it into slices."
+      ]
+    }
+  },
+  "L24": {
+    "practical": [
+      "Demonstrate your finished capstone feature end to end.",
+      "Explain its files, architecture and how data flows through it.",
+      "Find and fix one issue, and make one small change live on camera.",
+      "Merge or deploy the validated version and show where you documented the outcome."
+    ],
+    "mcq": [
+      { "q": "A good demo…", "options": ["Shows every file", "Walks through the real user journey, start to finish", "Avoids the app", "Only shows code"], "answer": 1, "why": "Show the outcome, then explain how." },
+      { "q": "'Data flow' describes…", "options": ["Internet speed", "How data moves from the user through the app to storage and back", "Git branches", "The colour scheme"], "answer": 1, "why": "Follow the data to explain the system." },
+      { "q": "Before merging or deploying the final version you should…", "options": ["Hope for the best", "Confirm tests pass and the feature meets its criteria", "Delete the tests", "Skip the review"], "answer": 1, "why": "Validate, then ship." },
+      { "q": "Documenting the outcome means…", "options": ["Nothing", "Writing what was built, how to run it and what's left to do", "Printing the code", "A screenshot only"], "answer": 1, "why": "So you or others can pick it up later." }
+    ],
+    "mastery": {
+      "summary": "You can build, explain, fix and ship a real AI-powered feature on your own.",
+      "examples": [
+        "Demo a working product to a client or investor and answer 'how does it work?'",
+        "Fix a bug live without panicking.",
+        "Ship an update to a live app with confidence it won't break.",
+        "Hand over a project with documentation someone else can follow."
+      ]
+    }
+  }
+}

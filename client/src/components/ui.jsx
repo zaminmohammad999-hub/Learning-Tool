@@ -22,7 +22,7 @@ const STATUS_TONE = {
   not_observed: 'warn',
   uncertain: 'warn',
 };
-const STATUS_ICON = { held: '✓', missed: '✕', pass: '✓', fail: '✕', approved: '✓', rejected: '✕', needs_practice: '!', pending: '…' };
+const STATUS_ICON = { planned: '○', held: '✓', missed: '✕', pass: '✓', fail: '✕', approved: '✓', rejected: '✕', needs_practice: '!', pending: '…' };
 
 // Lesson (meeting) statuses are shown capitalised: Planned / Held / Missed.
 const LESSON_STATUS_TEXT = { planned: 'Planned', held: 'Held', missed: 'Missed' };
@@ -85,8 +85,8 @@ export function Card({ title, actions, children, className = '' }) {
   return (
     <section className={`card ${className}`}>
       {(title || actions) && (
-        <div className="row between" style={{ marginBottom: 10 }}>
-          {title && <h2 style={{ margin: 0 }}>{title}</h2>}
+        <div className="card-head">
+          {title && <h2>{title}</h2>}
           {actions && <div className="row">{actions}</div>}
         </div>
       )}
@@ -183,3 +183,47 @@ export function Field({ label: l, children, style }) {
 }
 
 export const today = () => new Date().toISOString().slice(0, 10);
+
+const asDate = (iso) => new Date(String(iso).length === 10 ? `${iso}T00:00` : iso);
+/** "Thu 3 Dec" */
+export const fmtDay = (iso) => (iso ? asDate(iso).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' }) : '—');
+/** "Mon 7 Dec, 16:00" */
+export const fmtDayTime = (iso) =>
+  iso ? asDate(iso).toLocaleString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '—';
+/** "3 Dec" */
+export const fmtShort = (iso) => (iso ? asDate(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) : '—');
+
+/** Page title block: optional eyebrow, h1, lede, and actions on the right. */
+export function PageHead({ eyebrow, title, lede, children }) {
+  return (
+    <div className="page-head">
+      <div>
+        {eyebrow && <div className="eyebrow">{eyebrow}</div>}
+        <h1>{title}</h1>
+        {lede && <p className="lede">{lede}</p>}
+      </div>
+      {children && <div className="row">{children}</div>}
+    </div>
+  );
+}
+
+/** Next-lesson agenda items, rewritten without internal codes. */
+export function agendaLabel(item, briefing) {
+  const s = String(item || '');
+  if (/^Close carry-over gaps/i.test(s)) {
+    const n = briefing?.carry_over_gaps?.length;
+    return n ? `Revisit ${n} thing${n === 1 ? '' : 's'} from earlier lessons` : 'Revisit things from earlier lessons';
+  }
+  if (/^Re-practi[sc]e failed criteria/i.test(s)) return 'Re-practise test checks that failed';
+  if (/^Domain assessment/i.test(s)) return 'Module test after this lesson';
+  const m = s.match(/^Lesson (\d+)\s*[—-]\s*[^:]*:\s*(\d+) of (\d+) exercises/);
+  if (m) return `Teach Lesson ${m[1]}: ${m[2]} of ${m[3]} exercises still to show`;
+  return s;
+}
+
+/** Strip a leading code like "D1-C2-E3: " from a line of text. */
+export const stripCode = (text) => String(text || '').replace(/^[A-Z0-9][A-Z0-9–-]*:\s*/, '');
+
+/** Carried-over items from a briefing, readable and without per-transcript duplicates. */
+export const carryOver = (b) =>
+  (b?.carry_over_gaps || []).filter((g) => !/\(part of|not evidenced in this transcript/i.test(g.text)).map((g) => stripCode(g.text));

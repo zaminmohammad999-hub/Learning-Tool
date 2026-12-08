@@ -115,12 +115,6 @@ function FeedbackItem({ f, onChanged }) {
         </>
       }
     >
-      {f.analysis && (
-        <div className="notice" style={{ fontSize: '0.9rem', marginBottom: 8 }}>
-          <strong>What she seems to be thinking</strong> <span className="faint">(Claude's interpretation of the lesson)</span>
-          <div style={{ marginTop: 4 }}>{f.analysis}</div>
-        </div>
-      )}
       <div className="grid cols-2" style={{ fontSize: '0.9rem' }}>
         {TEXT_FIELDS.filter(([k]) => f[k] && k !== 'analysis').map(([k, l]) => (
           <div key={k} style={{ whiteSpace: 'pre-line' }}><strong>{l}:</strong>{'\n'}{f[k]}</div>
@@ -169,8 +163,8 @@ export default function Feedback() {
     <div>
       <div className="page-head">
         <div>
-          <h1>Tutor Feedback</h1>
-          <p className="muted">Structured notes. “Next session priorities” and open homework feed straight into the <Link to="/gaps">next-lesson briefing</Link>.</p>
+          <h1>Fariha's feedback</h1>
+          <p className="lede">Filled in from each lesson recording. Edit anything that's wrong. Next priorities feed into the <Link to="/gaps">next-lesson plan</Link>.</p>
         </div>
         {!adding && <button className="btn primary" onClick={() => setAdding(true)}>+ New feedback</button>}
       </div>

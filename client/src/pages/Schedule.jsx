@@ -1,10 +1,12 @@
 import { useEffect, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { api } from '../api.js';
 import { useApi, useAction } from '../hooks.js';
+import { useView } from '../view.jsx';
 import ExerciseRow from '../components/ExerciseRow.jsx';
 import { HomeworkList } from '../components/Homework.jsx';
-import { Badge, Card, Empty, ErrorBox, Field, Loading, MasteryBadge, ProgressBar, label } from '../components/ui.jsx';
+import BetweenTheLines from '../components/BetweenTheLines.jsx';
+import { Badge, Card, Empty, ErrorBox, Field, Loading, PageHead, agendaLabel, carryOver, fmtDay, fmtDayTime, fmtShort, label } from '../components/ui.jsx';
 
 const COVERAGE = {
   not_covered: ['', 'Not covered'],
@@ -12,64 +14,65 @@ const COVERAGE = {
   demonstrated: ['info', 'Demonstrated'],
   independently_completed: ['good', 'Done independently'],
 };
+const STATUS_TEXT = { not_started: 'Not started', discussed: 'Discussed', demonstrated: 'Demonstrated', independently_completed: 'Done independently', needs_practice: 'Needs practice' };
 
-/**
- * The lesson's objectives (its curriculum exercises) in one place: Claude's score for how well the transcript
- * covered each one (generous), its current status, and an editor for status and evidence.
- */
-function Objectives({ lesson, onChanged }) {
-  const { data: r, reload } = useApi(`/lessons/${lesson.id}/review`);
-  const { data: health } = useApi('/ai/status');
+function useIsPhone() {
+  const q = '(max-width: 860px)';
+  const [phone, setPhone] = useState(() => typeof window !== 'undefined' && window.matchMedia?.(q).matches);
+  useEffect(() => {
+    const m = window.matchMedia?.(q);
+    if (!m) return;
+    const on = () => setPhone(m.matches);
+    m.addEventListener?.('change', on);
+    return () => m.removeEventListener?.('change', on);
+  }, []);
+  return phone;
+}
+
+/** Review tab: Claude's per-objective reading of the recording, plus the recorded progress for each. */
+function ReviewTab({ lesson, review, reloadReview, onChanged }) {
+  const { data: ai } = useApi('/ai/status');
   const act = useAction();
-  const hasTranscript = lesson.sessions?.length > 0;
-  const run = () => act.run(async () => { await api.post(`/lessons/${lesson.id}/review`); await reload(); });
+  const r = review;
   const scoreFor = new Map((r?.objectives || []).map((o) => [o.exercise_id, o]));
+  const sessionId = lesson.sessions?.[0]?.id;
+  const run = () => act.run(async () => { await api.post(`/lessons/${lesson.id}/review`); await reloadReview(); });
   return (
-    <Card
-      title="Objectives"
-      actions={
-        hasTranscript && (
-          <button className="btn small" disabled={act.busy || !health?.available} title={health?.available ? '' : health?.reason} onClick={run}>
-            {act.busy ? 'Scoring…' : r ? 'Score again' : 'Score from transcript'}
-          </button>
-        )
-      }
-    >
+    <div>
       <ErrorBox error={act.error} />
       {r ? (
-        <div className="stack" style={{ marginBottom: 10 }}>
-          <ProgressBar kind="coverage" value={r.overall_score} total={100} caption={`Lesson score: ${r.overall_score}%`} />
-          <p style={{ margin: 0, fontSize: '0.9rem' }}>{r.overall_summary}</p>
-        </div>
+        <p style={{ fontSize: 15, marginTop: 0 }}>{r.overall_summary}</p>
       ) : (
-        <p className="faint" style={{ fontSize: '0.85rem', marginTop: 0 }}>
-          {lesson.status === 'held' || hasTranscript
-            ? 'Not scored yet. Lessons are scored automatically from the transcript once they are held.'
-            : 'Each objective is scored automatically from the transcript once the lesson is held.'}
-        </p>
+        <Empty>Not scored yet. Lessons are scored by Claude after the recording is processed.</Empty>
       )}
-      <ul className="comp-list" style={{ margin: 0 }}>
+      <ul className="comp-list" style={{ marginTop: 8 }}>
         {lesson.exercises.map((e) => {
           const o = scoreFor.get(e.id);
           return (
-            <li key={e.id}>
-              <div className="row between">
-                <span style={{ fontSize: '0.92rem' }}>{e.description}</span>
-                <span className="row" style={{ gap: 6 }}>
-                  {o && <Badge tone={COVERAGE[o.coverage]?.[0]}>{COVERAGE[o.coverage]?.[1] || o.coverage}</Badge>}
-                  <strong style={{ minWidth: 42, textAlign: 'right' }}>{o ? `${o.score}%` : '–'}</strong>
-                </span>
-              </div>
+            <li key={e.id} className="objective">
+              <span style={{ fontWeight: 500 }} title={e.id}>
+                {e.description} {o && <Badge tone={COVERAGE[o.coverage]?.[0]}>{COVERAGE[o.coverage]?.[1] || o.coverage}</Badge>}
+              </span>
+              <span className="score">{o ? `${o.score}%` : '–'}</span>
               {o && (
-                <div className="faint" style={{ fontSize: '0.82rem' }}>
-                  {o.summary}
-                  {o.evidence_segment ? ` (transcript line #${o.evidence_segment})` : ''}
+                <div className="bar thin">
+                  <span style={{ width: `${o.score}%` }} />
                 </div>
               )}
-              <details style={{ marginTop: 2 }}>
-                <summary className="faint" style={{ fontSize: '0.8rem' }}>
-                  Status: {label(e.status)}
-                  {e.covered ? ' · counted as covered' : ''} · edit status and evidence
+              {o && (
+                <div className="full sub">
+                  {o.summary}
+                  {o.evidence_segment ? (
+                    <>
+                      {' '}
+                      {sessionId ? <Link to={`/sessions/${sessionId}`}>(transcript line #{o.evidence_segment})</Link> : `(transcript line #${o.evidence_segment})`}
+                    </>
+                  ) : null}
+                </div>
+              )}
+              <details className="full">
+                <summary>
+                  Recorded progress: {STATUS_TEXT[e.status] || label(e.status)} · Edit
                 </summary>
                 <ExerciseRow ex={e} onChange={onChanged} />
               </details>
@@ -78,224 +81,357 @@ function Objectives({ lesson, onChanged }) {
         })}
       </ul>
       {r?.went_well?.length > 0 && (
-        <div style={{ marginTop: 10 }}>
-          <div className="faint" style={{ fontSize: '0.8rem' }}>Went well</div>
-          <ul style={{ margin: '2px 0 0', paddingLeft: 18, fontSize: '0.88rem' }}>{r.went_well.map((x, i) => <li key={i}>{x}</li>)}</ul>
+        <div style={{ marginTop: 16 }}>
+          <h3>What went well</h3>
+          <ul style={{ margin: 0, paddingLeft: 20 }}>{r.went_well.map((x, i) => <li key={i}>{x}</li>)}</ul>
         </div>
       )}
       {r && (
-        <p className="faint" style={{ fontSize: '0.78rem', margin: '8px 0 0' }}>
-          Scored generously by Claude from the transcript: how much of each objective the lesson covered, not mastery. Scored{' '}
-          {new Date(r.created_at).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' })}
-          {r.truncated ? ' · the transcript was very long and only the first part was scored' : ''}.
+        <p className="caption" style={{ margin: '16px 0 0' }}>
+          The lesson score is Claude's reading of the recording. Recorded progress only changes when evidence is approved, so it can be lower. Scored{' '}
+          {new Date(r.created_at).toLocaleString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })}
+          {r.truncated ? ' · the recording was very long and only the first part was scored' : ''}.
         </p>
       )}
-    </Card>
-  );
-}
-
-/** One feedback entry on the lesson page, focused on the tutor's view. */
-function TutorFeedbackSummary({ f }) {
-  const block = (title, text) =>
-    text ? (
-      <div style={{ marginTop: 6 }}>
-        <div className="faint" style={{ fontSize: '0.8rem' }}>{title}</div>
-        <div style={{ whiteSpace: 'pre-line', fontSize: '0.88rem' }}>{text}</div>
-      </div>
-    ) : null;
-  return (
-    <div style={{ marginBottom: 12 }}>
-      <div style={{ fontSize: '0.82rem' }} className="faint">
-        {f.feedback_date} · {f.author || 'feedback'}
-      </div>
-      {f.analysis && (
-        <div className="notice" style={{ fontSize: '0.88rem', marginTop: 6 }}>
-          <strong>What she seems to be thinking</strong> <span className="faint">(interpretation)</span>
-          <div style={{ marginTop: 2 }}>{f.analysis}</div>
-        </div>
+      {ai?.available && lesson.sessions?.length > 0 && (
+        <button className="btn quiet small" style={{ marginTop: 8 }} disabled={act.busy} onClick={run}>
+          {act.busy ? 'Scoring…' : r ? 'Score again' : 'Score from the recording'}
+        </button>
       )}
-      {block('Positives', f.strengths)}
-      {block('Concerns', f.weaknesses)}
-      {block('Questions she asked', f.tutor_questions)}
-      {block('Her comments', f.corrections)}
-      {block('Next priorities', f.next_priorities)}
     </div>
   );
 }
 
-function LessonDetail({ lessonId, onChanged }) {
-  const { data: l, error, loading, reload } = useApi(`/lessons/${lessonId}`);
-  const [form, setForm] = useState(null);
+function FeedbackTab({ lesson, tutor }) {
+  const { view } = useView();
+  const block = (title, text) =>
+    text ? (
+      <div>
+        <h3>{title}</h3>
+        <div style={{ whiteSpace: 'pre-line', fontSize: 14 }}>{text}</div>
+      </div>
+    ) : null;
+  if (!lesson.feedback.length)
+    return <Empty>No feedback yet. After a recorded lesson, {tutor}'s points are filled in from the recording.</Empty>;
+  return (
+    <div className="stack" style={{ gap: 16 }}>
+      {lesson.feedback.map((f) => (
+        <div key={f.id} className="stack">
+          <div className="caption">
+            From the recording of {fmtDay(f.feedback_date)}
+            {String(f.author || '').includes('(automatic') ? ' · filled in automatically' : f.author ? ` · ${f.author}` : ''}
+          </div>
+          <div className="grid cols-2">
+            {block(`What ${tutor} liked`, f.strengths)}
+            {block('What to work on', f.weaknesses)}
+          </div>
+          <div className="grid cols-2">
+            {block('Next priorities', f.next_priorities)}
+            {block('Her comments', f.corrections)}
+          </div>
+          {f.tutor_questions && (
+            <details>
+              <summary><strong>Questions she asked</strong></summary>
+              <div style={{ whiteSpace: 'pre-line', fontSize: 14, marginTop: 6 }}>{f.tutor_questions}</div>
+            </details>
+          )}
+        </div>
+      ))}
+      {view === 'tutor' && (
+        <div className="row" style={{ gap: 4 }}>
+          <Link className="btn quiet" to="/feedback">All feedback →</Link>
+          <Link className="btn quiet" to={`/feedback?lesson=${lesson.id}`}>+ Add feedback</Link>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function HomeworkTab({ lesson, tutor, reload }) {
   const [hw, setHw] = useState({ description: '', due_date: '' });
   const act = useAction();
-  useEffect(() => {
-    if (l) setForm({ status: l.status, held_date: l.held_date || '', tutor: l.tutor || '', notes: l.notes || '' });
-  }, [l]);
-  if (loading && !l) return <Loading />;
-  if (error) return <ErrorBox error={error} retry={reload} />;
-  if (!form) return null;
+  const total = lesson.homework.length;
+  const approved = lesson.homework.filter((h) => h.review_status === 'approved').length;
+  return (
+    <div>
+      <HomeworkList items={lesson.homework} tutor={tutor} onChange={reload} showLesson={false} empty="No homework for this lesson." />
+      <div className="row" style={{ marginTop: 16 }}>
+        <input type="text" placeholder="New homework task" value={hw.description} onChange={(e) => setHw({ ...hw, description: e.target.value })} style={{ flex: 1, minWidth: 200 }} aria-label="New homework task" />
+        <input type="date" value={hw.due_date} onChange={(e) => setHw({ ...hw, due_date: e.target.value })} aria-label="Due date" />
+        <button
+          className="btn"
+          disabled={!hw.description.trim() || act.busy}
+          onClick={() => act.run(async () => { await api.post('/homework', { ...hw, lesson_id: lesson.id }); setHw({ description: '', due_date: '' }); reload(); })}
+        >
+          Add
+        </button>
+      </div>
+      <ErrorBox error={act.error} />
+      <hr />
+      <h3>Skill test</h3>
+      {total && approved < total ? (
+        <p className="sub">
+          <Badge>Locked</Badge> Unlocks when all homework for this lesson is approved ({approved} of {total}).
+        </p>
+      ) : (
+        <p className="sub">
+          Best result so far: {lesson.mastery.best_criteria_passed} of {lesson.mastery.mandatory_count} checks passed independently.{' '}
+          <Link to={`/assessments/${lesson.competency_id}`}>Open skill test →</Link>
+        </p>
+      )}
+    </div>
+  );
+}
+
+function RecordingTab({ lesson, tutor }) {
+  if (!lesson.sessions.length) return <Empty>No recording linked to this lesson.</Empty>;
+  return (
+    <div>
+      <p className="sub" style={{ marginTop: 0 }}>Recorded with Hearsay in Urdu and English, translated to English by Claude.</p>
+      <ul className="decision-list">
+        {lesson.sessions.map((s) => (
+          <li key={s.id}>
+            <span>
+              {fmtDay(s.session_date)}
+              {s.title?.match(/\d{1,2}:\d{2}/) ? `, ${s.title.match(/\d{1,2}:\d{2}/)[0]}` : ''}
+              {s.duration_minutes ? ` · ${s.duration_minutes} min` : ''} · with {s.tutor || tutor}
+            </span>
+            <Link className="btn" to={`/sessions/${s.id}`}>Open recording</Link>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+function DetailsTab({ lesson, reload, onChanged }) {
+  const [form, setForm] = useState({ status: lesson.status, held_date: lesson.held_date || '', tutor: lesson.tutor || '', notes: lesson.notes || '' });
+  const act = useAction();
   const set = (k) => (e) => setForm({ ...form, [k]: e.target.value });
   const save = () =>
     act.run(async () => {
-      await api.patch(`/lessons/${lessonId}/progress`, form);
+      await api.patch(`/lessons/${lesson.id}/progress`, form);
       await reload();
       onChanged?.();
     });
-
+  const da = lesson.domain_assessment_after;
   return (
-    <div className="stack">
-      <Card
-        title={`Lesson ${l.number} · ${l.title}`}
-        actions={
-          <>
-            <Badge status={l.status} />
-            <Link className="btn small" to={`/gaps?lesson=${l.id}`}>Briefing</Link>
-          </>
-        }
-      >
-        <p className="muted">
-          Week {l.week}, session {l.session_in_week} · {l.duration_minutes} min · {l.domain_name} › {l.competency_title}
-          {l.status === 'held' && l.held_date ? ` · held ${l.held_date}` : l.planned_date ? ` · planned ${l.planned_date}${l.schedule_source === 'calendar' ? ' (from your calendar)' : ''}` : ''}
-        </p>
-        <div className="row" style={{ fontSize: '0.85rem' }}>
-          <span className="muted">Competency mastery</span>
-          <MasteryBadge state={l.mastery.state} awaiting={l.mastery.awaiting_verification} />
-        </div>
-        <hr />
-        <div className="grid cols-3">
-          <Field label="Lesson status (held ≠ completed mastery)">
-            <select value={form.status} onChange={set('status')}>
-              <option value="planned">Planned</option>
-              <option value="held">Held</option>
-              <option value="missed">Missed</option>
-            </select>
-          </Field>
-          <Field label="Held on"><input type="date" value={form.held_date} onChange={set('held_date')} /></Field>
-          <Field label="Tutor"><input type="text" value={form.tutor} onChange={set('tutor')} /></Field>
-        </div>
-        <Field label="Lesson notes" style={{ marginTop: 10 }}><textarea rows={3} value={form.notes} onChange={set('notes')} /></Field>
-        <div className="row" style={{ marginTop: 10 }}>
-          <button className="btn primary" disabled={act.busy} onClick={save}>Save lesson</button>
-          <ErrorBox error={act.error} />
-        </div>
-      </Card>
-
-      <Objectives lesson={l} onChanged={reload} />
-
-      <div className="grid cols-2">
-        <Card title="Sessions & transcripts">
-          {l.sessions.length ? (
-            <ul style={{ paddingLeft: 18, margin: 0 }}>
-              {l.sessions.map((s) => (
-                <li key={s.id}>
-                  <Link to={`/sessions/${s.id}`}>{s.session_date}</Link> {s.title} · {s.tutor || 'tutor ?'} · {s.transcript_count} transcript(s)
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <Empty>No session linked. {l.status === 'held' && 'This lesson is marked held but has no transcript evidence.'}</Empty>
-          )}
-        </Card>
-        <Card title="Homework">
-          <HomeworkList items={l.homework} tutor={l.tutor || 'Fariha'} onChange={reload} />
-          <div className="row" style={{ marginTop: 8 }}>
-            <input type="text" placeholder="New homework item" value={hw.description} onChange={(e) => setHw({ ...hw, description: e.target.value })} style={{ flex: 1 }} />
-            <input type="date" value={hw.due_date} onChange={(e) => setHw({ ...hw, due_date: e.target.value })} aria-label="Due date" />
-            <button
-              className="btn small"
-              disabled={!hw.description.trim() || act.busy}
-              onClick={() => act.run(async () => { await api.post('/homework', { ...hw, lesson_id: l.id }); setHw({ description: '', due_date: '' }); reload(); })}
-            >
-              Add
-            </button>
-          </div>
-        </Card>
-        <Card title="Tutor feedback" actions={<Link to={`/feedback?lesson=${l.id}`}>+ add</Link>}>
-          {l.feedback.length ? (
-            l.feedback.map((f) => <TutorFeedbackSummary key={f.id} f={f} />)
-          ) : (
-            <p className="faint">No feedback yet. After a recorded lesson, {l.tutor || 'your tutor'}'s positives, concerns, questions and what she seems to be thinking are filled in from the transcript.</p>
-          )}
-        </Card>
-        <Card title="Practical assessment">
-          {(() => {
-            const total = l.homework.length;
-            const approved = l.homework.filter((h) => h.review_status === 'approved').length;
-            if (total && approved < total)
-              return (
-                <>
-                  <p style={{ marginTop: 0 }}>
-                    <Badge>Locked</Badge> Available once all of this lesson's homework is approved by {l.tutor || 'your tutor'}: {approved} of {total} approved.
-                  </p>
-                  <ProgressBar kind="partial" value={approved} total={total} caption="Homework approved" />
-                </>
-              );
-            return (
-              <>
-                <p style={{ marginTop: 0 }}>
-                  {total ? <Badge status="pass">Homework approved</Badge> : null} Best result so far: {l.mastery.best_criteria_passed}/{l.mastery.mandatory_count} criteria passed independently across {l.mastery.attempts} attempt(s).
-                </p>
-                <Link to={`/assessments/${l.competency_id}`}>Open practical assessment →</Link>
-              </>
-            );
-          })()}
-          {l.domain_assessment_after && (
-            <p style={{ marginTop: 8 }}>
-              <strong>Domain assessment {l.domain_assessment_after.id}</strong> is scheduled after this lesson:{' '}
-              {l.domain_assessment_after.latest_result ? <Badge status={l.domain_assessment_after.latest_result} /> : <Badge>not attempted</Badge>}
-            </p>
-          )}
-        </Card>
+    <div>
+      <div className="grid cols-3">
+        <Field label="Lesson status">
+          <select value={form.status} onChange={set('status')}>
+            <option value="planned">Planned</option>
+            <option value="held">Held</option>
+            <option value="missed">Missed</option>
+          </select>
+        </Field>
+        <Field label="Held on"><input type="date" value={form.held_date} onChange={set('held_date')} /></Field>
+        <Field label="Tutor"><input type="text" value={form.tutor} onChange={set('tutor')} /></Field>
       </div>
+      <Field label="Notes" style={{ marginTop: 12 }}><textarea rows={3} value={form.notes} onChange={set('notes')} /></Field>
+      <div className="row" style={{ marginTop: 12 }}>
+        <button className="btn primary" disabled={act.busy} onClick={save}>{act.busy ? 'Saving…' : 'Save lesson'}</button>
+        <ErrorBox error={act.error} />
+      </div>
+      {da && (
+        <p className="sub" style={{ marginTop: 16 }}>
+          Module {String(da.domain_id || '').replace(/\D/g, '')} test is after this lesson:{' '}
+          {da.latest_result ? <Badge status={da.latest_result} /> : <Badge>Not tried</Badge>}
+        </p>
+      )}
     </div>
+  );
+}
+
+/** Plan tab: a 60-minute agenda built from saved records. Shared with Review & plan. */
+export function LessonPlan({ lessonId, footnote = 'Built from saved records, no AI needed.' }) {
+  const { data: b, loading, error } = useApi(`/briefing?lesson_id=${lessonId}`);
+  if (loading && !b) return <Loading />;
+  if (error) return <ErrorBox error={error} />;
+  if (!b) return null;
+  const carry = carryOver(b);
+  return (
+    <div className="stack" style={{ gap: 16 }}>
+      <div>
+        <h3>Suggested 60 minutes</h3>
+        <ul className="agenda">
+          {(b.agenda || []).map((a, i) => (
+            <li key={i}>
+              <span className="min">{a.minutes} min</span>
+              <span>{agendaLabel(a.item, { carry_over_gaps: carry })}</span>
+            </li>
+          ))}
+        </ul>
+      </div>
+      <div>
+        <h3>This lesson's {b.exercises?.length || 4} exercises</h3>
+        <ul className="agenda">
+          {(b.exercises || []).map((e) => (
+            <li key={e.id} style={{ gridTemplateColumns: 'minmax(0,1fr) auto' }}>
+              <span title={e.id}>{e.description}</span>
+              {e.covered ? <Badge tone="good">✓ Taught</Badge> : <Badge>Not yet</Badge>}
+            </li>
+          ))}
+        </ul>
+      </div>
+      {carry.length > 0 && (
+        <div>
+          <h3>Carried over from earlier lessons ({carry.length})</h3>
+          <ul style={{ margin: 0, paddingLeft: 20, fontSize: 14 }}>
+            {carry.slice(0, 5).map((t, i) => <li key={i}>{t}</li>)}
+          </ul>
+          {carry.length > 5 && <div className="caption" style={{ marginTop: 4 }}>and {carry.length - 5} more</div>}
+        </div>
+      )}
+      {b.open_homework?.length > 0 && (
+        <p className="sub" style={{ margin: 0 }}>
+          <Link to="/schedule/homework">{b.open_homework.length} homework tasks still open →</Link>
+        </p>
+      )}
+      <p className="caption" style={{ margin: 0 }}>
+        {footnote} <Link to={`/gaps?lesson=${lessonId}`}>Full plan</Link>
+      </p>
+    </div>
+  );
+}
+
+function LessonDetail({ lessonId, onChanged, nextId, phone }) {
+  const { data: l, error, loading, reload } = useApi(`/lessons/${lessonId}`);
+  const { data: review, reload: reloadReview } = useApi(`/lessons/${lessonId}/review`);
+  const { data: set } = useApi('/settings');
+  const [params, setParams] = useSearchParams();
+  if (loading && !l) return <Loading />;
+  if (error) return <ErrorBox error={error} retry={reload} />;
+  if (!l) return null;
+  const tutor = l.tutor || set?.settings?.tutor_name || 'Fariha';
+  const held = l.status === 'held' || l.sessions.length > 0;
+  const tabs = held
+    ? [['review', 'Review'], ['feedback', 'Feedback'], ['between', 'Between the lines'], ['homework', `Homework (${l.homework.length})`], ['recording', 'Recording'], ['details', 'Details']]
+    : [['plan', 'Plan'], ['homework', `Homework (${l.homework.length})`], ['details', 'Details']];
+  const tab = tabs.some(([k]) => k === params.get('tab')) ? params.get('tab') : tabs[0][0];
+  const statusBadge = l.status === 'held' ? <Badge status="held" /> : l.status === 'missed' ? <Badge status="missed" /> : l.id === nextId ? <Badge tone="info">● Next</Badge> : <Badge status="planned" />;
+  const session = l.sessions[0];
+  return (
+    <section className="card">
+      {phone && (
+        <Link to="/schedule" className="btn quiet" style={{ marginLeft: -8, marginBottom: 8 }}>← All lessons</Link>
+      )}
+      <div className="detail-head">
+        <div>
+          <div className="eyebrow">
+            Week {l.week} · Lesson {l.number} of 24 · {l.domain_name}
+          </div>
+          <h1>{l.title}</h1>
+          <div className="row" style={{ gap: 8 }}>
+            {statusBadge}
+            <span className="sub">
+              {l.status === 'held'
+                ? [fmtDay(l.held_date || session?.session_date), session?.duration_minutes ? `${session.duration_minutes} min` : `${l.duration_minutes} min`, `with ${tutor}`].join(' · ')
+                : l.planned_date
+                  ? `${l.scheduled_time ? fmtDayTime(`${l.planned_date}T${l.scheduled_time}`) : fmtDay(l.planned_date)}${l.schedule_source === 'calendar' ? ' (from your calendar)' : ''}`
+                  : 'Date not set'}
+            </span>
+          </div>
+        </div>
+        {review && (
+          <div className="detail-score">
+            <div className="num-lg">{review.overall_score}%</div>
+            <div className="sub">Lesson score</div>
+          </div>
+        )}
+      </div>
+      <nav className="tabs" aria-label="Lesson sections">
+        {tabs.map(([k, text]) => (
+          <button
+            key={k}
+            type="button"
+            className={tab === k ? 'active' : ''}
+            aria-current={tab === k ? 'page' : undefined}
+            onClick={() => setParams({ tab: k }, { replace: true })}
+          >
+            {text}
+          </button>
+        ))}
+      </nav>
+      <div style={{ paddingTop: 4 }}>
+        {tab === 'review' && <ReviewTab lesson={l} review={review} reloadReview={reloadReview} onChanged={reload} />}
+        {tab === 'feedback' && <FeedbackTab lesson={l} tutor={tutor} />}
+        {tab === 'between' && (
+          <BetweenTheLines review={review} names={{ tutor, learner: set?.settings?.learner_name || 'Mohammad' }} sessionId={session?.id} />
+        )}
+        {tab === 'homework' && <HomeworkTab lesson={l} tutor={tutor} reload={reload} />}
+        {tab === 'recording' && <RecordingTab lesson={l} tutor={tutor} />}
+        {tab === 'details' && <DetailsTab key={l.id + l.status} lesson={l} reload={reload} onChanged={onChanged} />}
+        {tab === 'plan' && <LessonPlan lessonId={l.id} />}
+      </div>
+    </section>
+  );
+}
+
+const ICON = { held: ['✓', 'Done'], planned: ['○', 'Planned'], missed: ['✕', 'Missed'], next: ['●', 'Next lesson'] };
+
+/** The switch at the top of the Lessons page: each lesson, or every homework task in one list. */
+export function LessonsSwitch({ current }) {
+  const { data: hw } = useApi('/homework');
+  const open = (hw || []).filter((h) => h.review_status !== 'approved').length;
+  return (
+    <nav className="view-switch page-switch" aria-label="Lessons or homework">
+      <Link to="/schedule" className={current === 'lessons' ? 'on' : ''} aria-current={current === 'lessons' ? 'page' : undefined}>By lesson</Link>
+      <Link to="/schedule/homework" className={current === 'homework' ? 'on' : ''} aria-current={current === 'homework' ? 'page' : undefined}>
+        All homework{open ? ` (${open} open)` : ''}
+      </Link>
+    </nav>
   );
 }
 
 export default function Schedule() {
   const { lessonId } = useParams();
   const navigate = useNavigate();
+  const phone = useIsPhone();
   const { data, error, loading, reload } = useApi('/schedule');
-  if (loading && !data) return <Loading what="Loading schedule" />;
+  const all = (data || []).flatMap((w) => w.lessons);
+  const nextId = all.find((l) => l.status === 'planned')?.id;
+  const defaultId = [...all].reverse().find((l) => l.status === 'held' && l.transcript_count > 0)?.id || nextId || all[0]?.id;
+
+  useEffect(() => {
+    if (!lessonId && !phone && defaultId) navigate(`/schedule/${defaultId}`, { replace: true });
+  }, [lessonId, phone, defaultId, navigate]);
+
+  if (loading && !data) return <Loading what="Loading lessons" />;
   if (error) return <ErrorBox error={error} retry={reload} />;
   return (
     <div>
-      <div className="page-head">
-        <div>
-          <h1>Weekly Schedule</h1>
-          <p className="muted">12 weeks × 2 instructor-led lessons × 60 minutes. Lesson status (planned / held / missed) is separate from coverage and mastery.</p>
+      {!(phone && lessonId) && (
+        <PageHead title="Lessons" lede="24 one-hour lessons over 12 weeks. Pick one to see what was covered, the tutor's feedback and homework.">
+          <LessonsSwitch current="lessons" />
+        </PageHead>
+      )}
+      <div className={`lessons-layout ${lessonId ? 'has-detail' : ''}`}>
+        <div className="card lesson-list-card" style={{ padding: 0 }}>
+          <nav className="lesson-list" aria-label="Lessons">
+            {data.map((w) => (
+              <div key={w.week}>
+                <div className="wk">Week {w.week}</div>
+                {w.lessons.map((l) => {
+                  const kind = l.status === 'planned' && l.id === nextId ? 'next' : l.status;
+                  const [icon, text] = ICON[kind] || ['○', l.status];
+                  return (
+                    <Link key={l.id} to={`/schedule/${l.id}`} className="lesson-item" aria-current={l.id === lessonId ? 'page' : undefined}>
+                      <span className={`i ${kind}`} role="img" aria-label={text}>{icon}</span>
+                      <span className="t">
+                        L{l.number} {l.title}
+                      </span>
+                      <span className="m">{fmtShort(l.status === 'held' ? l.held_date || l.planned_date : l.planned_date)}</span>
+                    </Link>
+                  );
+                })}
+              </div>
+            ))}
+          </nav>
         </div>
-      </div>
-      <div className={lessonId ? 'grid split' : 'grid'}>
-        <div className={lessonId ? 'stack' : 'grid cols-3'}>
-          {data.map((w) => (
-            <div key={w.week} className="card" style={{ padding: 12, marginTop: 0 }}>
-              <h3>Week {w.week}</h3>
-              {w.lessons.map((l) => (
-                <button
-                  key={l.id}
-                  className="btn"
-                  style={{ display: 'block', width: '100%', textAlign: 'left', marginTop: 6, borderColor: l.id === lessonId ? 'var(--accent)' : undefined }}
-                  onClick={() => navigate(`/schedule/${l.id}`)}
-                  aria-current={l.id === lessonId ? 'page' : undefined}
-                >
-                  <div className="row between">
-                    <strong>L{l.number} · {l.title}</strong>
-                    <Badge status={l.status} />
-                  </div>
-                  <div className="faint" style={{ fontSize: '0.8rem' }}>
-                    {l.planned_date || 'date not set'} · covered {l.coverage.covered}/{l.coverage.total} · {l.transcript_count} transcript(s)
-                    {l.domain_assessment_after && ` · then ${l.domain_assessment_after.id}`}
-                  </div>
-                </button>
-              ))}
-            </div>
-          ))}
+        <div className="lesson-detail" style={{ minWidth: 0 }}>
+          {lessonId && <LessonDetail key={lessonId} lessonId={lessonId} onChanged={reload} nextId={nextId} phone={phone} />}
         </div>
-        {lessonId && (
-          <div>
-            <LessonDetail key={lessonId} lessonId={lessonId} onChanged={reload} />
-          </div>
-        )}
       </div>
     </div>
   );

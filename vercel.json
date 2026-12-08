@@ -6,7 +6,7 @@
   "regions": ["iad1"],
   "functions": {
     "api/index.js": {
-      "includeFiles": "{server/src/**,data/vibe_coding_curriculum.json}"
+      "includeFiles": "{server/src/**,data/vibe_coding_curriculum.json,data/lesson_assessments.json}"
     }
   },
   "rewrites": [

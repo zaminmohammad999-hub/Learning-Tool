@@ -6,19 +6,30 @@ import { Badge, Card, ErrorBox } from './ui.jsx';
 
 const fmt = (iso) =>
   iso ? new Date(iso).toLocaleString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '—';
+/** "10 minutes ago", "3 hours ago", "2 days ago". */
+export function ago(iso) {
+  if (!iso) return 'never';
+  const min = Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 60000));
+  if (min < 1) return 'just now';
+  if (min < 60) return `${min} minute${min === 1 ? '' : 's'} ago`;
+  const h = Math.round(min / 60);
+  if (h < 48) return `${h} hour${h === 1 ? '' : 's'} ago`;
+  return `${Math.round(h / 24)} days ago`;
+}
 const FILE_TONE = { imported: 'good', needs_review: 'warn', waiting: 'info', ignored: '', duplicate: '', error: 'bad' };
 const FILE_LABEL = { imported: 'imported', needs_review: 'needs your decision', waiting: 'waiting', ignored: 'ignored', duplicate: 'duplicate', error: 'error' };
 const LESSONS = Array.from({ length: 24 }, (_, i) => `L${String(i + 1).padStart(2, '0')}`);
 
-function InboxRow({ f, onDone }) {
+export function InboxRow({ f, onDone, compact = false }) {
   const [lesson, setLesson] = useState(f.lesson_id || '');
   const act = useAction();
   return (
-    <li style={{ marginBottom: 8 }}>
+    <li style={{ marginBottom: compact ? 0 : 8 }} className={compact ? 'block' : undefined}>
       <div className="row between">
         <span>
           <strong>{fmt(f.recorded_at)}</strong>
-          {f.duration_minutes ? ` · ${f.duration_minutes} min` : ''} <span className="faint mono" style={{ fontSize: '0.78rem' }}>{f.filename}</span>
+          {f.duration_minutes ? ` · ${f.duration_minutes} min` : ''}{' '}
+          {!compact && <span className="faint mono" style={{ fontSize: '0.78rem' }}>{f.filename}</span>}
         </span>
         <span className="row" style={{ gap: 6 }}>
           <select aria-label={`Lesson for ${f.filename}`} value={lesson} onChange={(e) => setLesson(e.target.value)}>
@@ -31,7 +42,7 @@ function InboxRow({ f, onDone }) {
           <button className="btn small" disabled={act.busy} onClick={() => act.run(async () => { await api.post(`/automation/files/${f.id}/ignore`); onDone(); })}>Ignore</button>
         </span>
       </div>
-      <div className="faint" style={{ fontSize: '0.8rem' }}>{f.reason}</div>
+      {!compact && <div className="faint" style={{ fontSize: '0.8rem' }}>{f.reason}</div>}
       <ErrorBox error={act.error} />
     </li>
   );
@@ -43,7 +54,7 @@ export function AutoApplied({ f, onDone }) {
   const s = f.auto_summary;
   if (!s || !f.transcript_id) return null;
   if (f.auto_undone_at)
-    return <div className="faint" style={{ fontSize: '0.78rem' }}>Automatic updates were undone; the findings are waiting in Review lessons.</div>;
+    return <div className="faint" style={{ fontSize: '0.78rem' }}>Automatic updates were undone; the findings are waiting in Review &amp; plan.</div>;
   const parts = [`${s.approved.length} exercise update(s)`];
   if (s.lessons_held.length) parts.push(`${s.lessons_held.join(', ')} marked Held`);
   if (s.feedback_id) parts.push('feedback and homework added');
@@ -55,7 +66,7 @@ export function AutoApplied({ f, onDone }) {
         className="btn small"
         disabled={act.busy}
         onClick={() =>
-          window.confirm('Undo the automatic updates from this lesson? The findings go back to Review lessons for you to decide.') &&
+          window.confirm('Undo the automatic updates from this lesson? The findings go back to Review & plan for you to decide.') &&
           act.run(async () => {
             await api.post(`/transcripts/${f.transcript_id}/auto-apply/undo`);
             onDone();
@@ -77,7 +88,7 @@ export default function AutomationPanel() {
     return () => clearInterval(t);
   }, [reload]);
   if (!st) return null;
-  const configured = st.watcher.enabled || st.calendar.configured;
+  const configured = st.watcher.enabled || st.calendar.configured || st.calendar.synced_by_pc;
   if (!configured)
     return (
       <div className="section notice" style={{ fontSize: '0.9rem' }}>
@@ -120,7 +131,7 @@ export default function AutomationPanel() {
         <div className="grid cols-3">
           <div>
             <div className="faint" style={{ fontSize: '0.8rem' }}>Next lesson (calendar)</div>
-            {st.calendar.configured ? (
+            {st.calendar.configured || st.calendar.synced_by_pc ? (
               next ? (
                 <div>
                   <strong>{fmt(next.starts_at)}</strong>
@@ -132,6 +143,7 @@ export default function AutomationPanel() {
             ) : (
               <span className="faint">Calendar not connected.</span>
             )}
+            {st.calendar.synced_by_pc && <div className="faint" style={{ fontSize: '0.78rem' }}>Synced by the PC · last sync {ago(st.calendar.last_sync)}</div>}
             {st.calendar.last_error && <div className="faint" style={{ color: 'var(--critical-text)', fontSize: '0.8rem' }}>{st.calendar.last_error}</div>}
           </div>
           <div>
@@ -192,7 +204,7 @@ export default function AutomationPanel() {
             </ul>
             <p style={{ fontSize: '0.85rem', margin: '8px 0 0' }}>
               {st.watcher.auto_apply ? (
-                <>Claude's findings are filled in automatically. Anything it was unsure about waits in <Link to="/intelligence">Review lessons</Link>.</>
+                <>Claude's findings are filled in automatically. Anything it was unsure about waits in <Link to="/intelligence">Review &amp; plan</Link>.</>
               ) : (
                 <>Proposed matches are not applied automatically. <Link to="/intelligence">Review them</Link> to update coverage.</>
               )}

@@ -3,7 +3,7 @@
 // lesson page; it does not change exercise status or mastery by itself.
 import { getDb, nowIso } from '../db/connection.js';
 import { HttpError, notFound, parseJson, audit, getSetting } from './common.js';
-import { aiStatus, reviewLessonWithClaude, describeAiError } from './aiClient.js';
+import { aiStatus, reviewLessonWithClaude, readPerspectivesWithClaude, describeAiError } from './aiClient.js';
 import { createFeedback, updateFeedback, reviewHomework } from './feedback.js';
 import { AUTO_AUTHOR_SUFFIX } from './autoApply.js';
 
@@ -67,6 +67,7 @@ export async function runLessonReview(lessonId, actor = 'user') {
     overall_summary: out.data.overall_summary,
     went_well: out.data.went_well,
     tutor_perspective: out.data.tutor_perspective,
+    learner_perspective: out.data.learner_perspective,
     homework_reviews: out.data.homework_reviews.filter((h) => outstanding.some((o) => o.id === h.homework_id)),
     truncated,
   };
@@ -76,6 +77,31 @@ export async function runLessonReview(lessonId, actor = 'user') {
   audit('lesson_review', lessonId, 'created', undefined, { overall_score: review.overall_score, review_id: Number(info.lastInsertRowid) }, actor);
   applyTutorPerspective(lesson, review, actor);
   applyHomeworkVerdicts(lesson, review, actor);
+  return getLessonReview(lessonId);
+}
+
+/**
+ * Add "reading between the lines" (what each person seems to be hinting at) to a lesson's latest review,
+ * for lessons reviewed before it existed. One small Claude call; the scores and feedback are not changed.
+ */
+export async function addPerspectives(lessonId, actor = 'user') {
+  const lesson = db().prepare('SELECT * FROM lessons WHERE id = ?').get(lessonId);
+  if (!lesson) throw notFound(`Lesson ${lessonId}`);
+  const row = db().prepare('SELECT id, review_json FROM lesson_reviews WHERE lesson_id = ? ORDER BY id DESC LIMIT 1').get(lessonId);
+  if (!row) throw new HttpError(400, `Lesson ${lesson.number} has no review yet.`);
+  if (!aiStatus().available) throw new HttpError(503, `This needs Claude: ${aiStatus().reason}`);
+  const { text } = lessonTranscriptText(lessonId);
+  let out;
+  try {
+    out = await readPerspectivesWithClaude({ lessonTitle: `Lesson ${lesson.number}: ${lesson.title}`, transcriptText: text });
+  } catch (err) {
+    throw err instanceof HttpError ? err : new HttpError(502, describeAiError(err));
+  }
+  const review = parseJson(row.review_json, {});
+  review.tutor_perspective = { ...(review.tutor_perspective || {}), hints: out.data.tutor_hints };
+  review.learner_perspective = out.data.learner_perspective;
+  db().prepare('UPDATE lesson_reviews SET review_json = ? WHERE id = ?').run(JSON.stringify(review), row.id);
+  audit('lesson_review', lessonId, 'perspectives_added', undefined, { review_id: row.id }, actor);
   return getLessonReview(lessonId);
 }
 

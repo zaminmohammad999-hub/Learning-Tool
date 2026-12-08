@@ -3,9 +3,18 @@ import { api } from './api.js';
 
 // Student view (Mohammad) and Tutor view (Fariha). Both of you can switch; each starts in their own view.
 // The data is the same in both: a view only decides which pages and buttons are shown.
+// `nav` is what the menu lists; `pages` is every page the view may open (some are linked from other pages).
 export const VIEWS = {
-  student: { label: 'Student', pages: ['/', '/curriculum', '/schedule', '/sessions', '/gaps', '/settings'] },
-  tutor: { label: 'Tutor', pages: ['/', '/schedule', '/intelligence', '/sessions', '/assessments', '/feedback', '/gaps', '/settings'] },
+  student: {
+    label: 'Student',
+    nav: ['/', '/schedule', '/tests', '/sessions'],
+    pages: ['/', '/schedule', '/homework', '/tests', '/mastery', '/curriculum', '/sessions', '/gaps', '/settings'],
+  },
+  tutor: {
+    label: 'Tutor',
+    nav: ['/', '/schedule', '/intelligence', '/tests', '/sessions'],
+    pages: ['/', '/schedule', '/intelligence', '/homework', '/tests', '/mastery', '/assessments', '/curriculum', '/sessions', '/feedback', '/gaps', '/settings'],
+  },
 };
 
 const ViewContext = createContext({ view: 'student', setView: () => {}, user: null });

@@ -3,6 +3,7 @@ import { api } from '../api.js';
 import { useApi, useAction } from '../hooks.js';
 import { useAppContext, AiIndicator } from '../App.jsx';
 import { Badge, Card, ErrorBox, Field, Loading } from '../components/ui.jsx';
+import AutomationPanel, { ago } from '../components/AutomationPanel.jsx';
 
 const when = (iso) => (iso ? new Date(iso).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' }) : 'never');
 
@@ -27,8 +28,14 @@ function AutomationSettings({ s, setS, ai, save, busy, run, done }) {
           In Google Calendar → Settings → your calendar → <em>Integrate calendar</em>, copy the <em>Secret address in iCal format</em> and add <code>CALENDAR_ICS_URL=…</code> to <code>server/.env</code>, then restart. The address is a password: it stays on the server and is never shown, logged or exported.
         </p>
         <div className="row" style={{ fontSize: '0.88rem' }}>
-          {st?.calendar.configured ? <Badge status="pass">connected</Badge> : <Badge status="fail">not connected</Badge>}
-          <span className="faint">last sync {when(st?.calendar.last_sync)}</span>
+          {st?.calendar.configured ? (
+            <Badge status="pass">connected</Badge>
+          ) : st?.calendar.synced_by_pc ? (
+            <Badge status="pass">synced by the PC</Badge>
+          ) : (
+            <Badge status="fail">not connected</Badge>
+          )}
+          <span className="faint">last sync {when(st?.calendar.last_sync)}{st?.calendar.synced_by_pc ? ` (${ago(st.calendar.last_sync)})` : ''}</span>
           {st?.calendar.configured && (
             <button className="btn small" disabled={busy} onClick={() => run(async () => { const r = await api.post('/automation/calendar/sync'); after(`Calendar synced: ${r.occurrences} lesson event(s), ${r.lesson_dates_updated} lesson date(s) updated.`); })}>
               Sync now
@@ -54,7 +61,7 @@ function AutomationSettings({ s, setS, ai, save, busy, run, done }) {
         </Field>
         <label className="row"><input type="checkbox" checked={bool('watch_enabled')} onChange={toggle('watch_enabled')} /> Watch this folder for new recordings</label>
         <p className="faint" style={{ fontSize: '0.8rem', margin: 0 }}>
-          Files already in the folder when you switch this on are left alone. A new recording is imported automatically only if it started during a lesson in your calendar; any other recording waits on the Overview for you to import or ignore.
+          Files already in the folder when you switch this on are left alone. A new recording is imported automatically only if it started during a lesson in your calendar; any other recording waits on Home for you to import or ignore.
         </p>
         {st && (
           <div className="row" style={{ fontSize: '0.85rem' }}>
@@ -139,15 +146,17 @@ export default function Settings() {
     <div>
       <div className="page-head">
         <div>
-          <h1>Settings & Data</h1>
-          <p className="muted">Everything is stored locally in SQLite. The server listens on 127.0.0.1 only by default.</p>
+          <h1>Settings</h1>
+          <p className="lede">People, automation, Claude and backups.</p>
         </div>
         {data.mode === 'demo' && <Badge tone="demo">DEMO MODE</Badge>}
       </div>
       {msg && <div className="notice" role="status" style={{ marginBottom: 12 }}>{msg}</div>}
       <ErrorBox error={act.error} />
 
-      <div className="grid cols-2">
+      <AutomationPanel />
+
+      <div className="grid cols-2 section">
         <Card title="People & programme">
           <div className="stack">
             <Field label="Learner name (used to detect learner lines in transcripts)"><input type="text" value={s.learner_name || ''} onChange={(e) => setS({ ...s, learner_name: e.target.value })} /></Field>
@@ -159,7 +168,7 @@ export default function Settings() {
           </div>
         </Card>
 
-        <Card title="AI (optional)" actions={<AiIndicator ai={ai} />}>
+        <Card title="Claude" actions={<AiIndicator ai={ai} />}>
           <div className="stack">
             <p style={{ fontSize: '0.9rem' }}>
               API key: {ai.key_configured ? <Badge status="pass">configured on the server</Badge> : <Badge status="fail">not set</Badge>} <span className="faint">(the key itself is never sent to the browser)</span>

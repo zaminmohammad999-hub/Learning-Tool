@@ -40,26 +40,53 @@ export default function LoginGate({ children }) {
     }
   };
 
-  const column = { display: 'flex', flexDirection: 'column', gap: 6 };
-  const input = { width: '100%', boxSizing: 'border-box', padding: '8px 10px', fontSize: '1rem' };
+  const STEPS = [
+    ['Record', 'Hearsay records the lesson.'],
+    ['Translate', 'Claude turns the Urdu into English.'],
+    ['Analyse', 'Claude checks it against the 12-week course.'],
+    ['Fill in', 'progress, feedback and homework update themselves.'],
+  ];
   return (
-    <main className="login" style={{ padding: '0 16px' }}>
-      <form className="card" onSubmit={submit} style={{ ...column, gap: 14, maxWidth: 360, margin: '12vh auto', padding: 24 }}>
-        <h1 style={{ margin: 0, fontSize: '1.3rem' }}>Learning Studio</h1>
-        <p className="faint" style={{ margin: 0 }}>Log in with your name (Mohammad or Fariha) and password.</p>
-        <label style={column}>
-          Name
-          <input style={input} autoComplete="off" placeholder="Mohammad or Fariha" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} required />
-        </label>
-        <label style={column}>
-          Password
-          <input style={input} type="password" autoComplete="current-password" value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} required />
-        </label>
-        {error && <p role="alert" style={{ color: 'var(--bad, #c0392b)', margin: 0 }}>{error}</p>}
-        <button className="btn primary" type="submit" disabled={busy}>
-          {busy ? 'Logging in…' : 'Log in'}
-        </button>
-      </form>
+    <main className="login-wrap">
+      <section className="login-story">
+        <div className="brand" style={{ padding: 0 }}>
+          <span className="brand-mark" aria-hidden="true">LS</span>
+          <span className="brand-name">Learning Studio</span>
+        </div>
+        <h1>Record a lesson. It fills itself in.</h1>
+        <p>Learning Studio turns recorded tutoring lessons, in Urdu and English, into progress, feedback and homework for the learner and the tutor.</p>
+        <ol className="login-steps">
+          {STEPS.map(([t, d], i) => (
+            <li key={t}>
+              <span className="n">{i + 1}</span>
+              <span>
+                <strong>{t}:</strong> {d}
+              </span>
+            </li>
+          ))}
+        </ol>
+      </section>
+      <section className="login-form">
+        <form onSubmit={submit}>
+          <div>
+            <h2>Log in</h2>
+            <p className="sub" style={{ margin: '4px 0 0' }}>Use your name and password.</p>
+          </div>
+          <label className="field">
+            Name
+            <input type="text" autoComplete="off" placeholder="Your name" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} required />
+          </label>
+          <label className="field">
+            Password
+            <input type="password" autoComplete="current-password" value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} required />
+          </label>
+          {error && <p role="alert" className="error" style={{ margin: 0 }}>{error}</p>}
+          <button className="btn primary" type="submit" disabled={busy}>
+            {busy ? 'Logging in…' : 'Log in'}
+          </button>
+          <p className="caption" style={{ margin: 0, textAlign: 'center' }}>Private to the learner and the tutor.</p>
+        </form>
+      </section>
     </main>
   );
 }

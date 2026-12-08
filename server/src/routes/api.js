@@ -20,6 +20,7 @@ import * as calendar from '../services/calendar.js';
 import * as autoApply from '../services/autoApply.js';
 import * as lessonReview from '../services/lessonReview.js';
 import * as insights from '../services/insights.js';
+import * as lessonAssessments from '../services/lessonAssessments.js';
 import { notify } from '../services/hearsayMonitor.js';
 import { creditStatus } from '../services/credit.js';
 
@@ -164,6 +165,7 @@ api.post('/insights/:lessonId/review', async (req, res) => res.status(201).json(
 api.post('/insights/:lessonId/format', async (req, res) => res.status(201).json(await insights.runLessonFormat(parse(lessonId, req.params.lessonId))));
 api.get('/lessons/:lessonId/review', (req, res) => res.json(lessonReview.getLessonReview(parse(lessonId, req.params.lessonId))));
 api.post('/lessons/:lessonId/review', async (req, res) => res.status(201).json(await lessonReview.runLessonReview(parse(lessonId, req.params.lessonId), actorOf(req))));
+api.post('/lessons/:lessonId/review/perspectives', async (req, res) => res.json(await lessonReview.addPerspectives(parse(lessonId, req.params.lessonId), actorOf(req))));
 api.get('/transcripts/:id/auto-applied', (req, res) => res.json(autoApply.getAutoApplied(id(req))));
 api.post('/transcripts/:id/auto-apply/undo', (req, res) => res.json(autoApply.undoAutoApply(id(req), actorOf(req))));
 // Apply the latest Claude analysis of a transcript now (e.g. a lesson imported before auto-apply was switched on).
@@ -321,6 +323,17 @@ const homeworkSchema = z.object({
 });
 api.get('/homework', (req, res) => res.json(feedback.listHomework()));
 api.post('/homework', (req, res) => res.status(201).json(feedback.createHomework(parse(homeworkSchema, req.body), actorOf(req))));
+// ───────── Lesson assessments (4 practical tasks + 4 multiple-choice questions per lesson) ─────────
+const assessmentBody = z.object({ links: z.array(z.string().max(2000)).max(10).optional(), answers: z.array(z.number().int().nullable()).max(10).optional() });
+api.get('/lesson-assessments', (req, res) => res.json(lessonAssessments.listAssessments()));
+api.get('/lesson-assessments/:lessonId', (req, res) => res.json(lessonAssessments.getAssessment(req.params.lessonId)));
+api.put('/lesson-assessments/:lessonId', (req, res) => res.json(lessonAssessments.saveDraft(req.params.lessonId, parse(assessmentBody, req.body || {}), actorOf(req))));
+api.post('/lesson-assessments/:lessonId/submit', (req, res) => res.json(lessonAssessments.submit(req.params.lessonId, parse(assessmentBody, req.body || {}), actorOf(req))));
+api.post('/lesson-assessments/:lessonId/review', (req, res) => {
+  const body = parse(z.object({ verdict: z.enum(['passed', 'needs_work']), note: z.string().max(4000).optional() }), req.body);
+  res.json(lessonAssessments.review(req.params.lessonId, { ...body, reviewer: (getSettings().tutor_name || 'Tutor').trim() }, actorOf(req)));
+});
+
 api.post('/homework/:id/submit', (req, res) => {
   const body = parse(z.object({ url: z.string().trim().max(2000).optional(), note: z.string().max(4000).optional(), exercise_ids: z.array(exerciseId).max(20).optional() }), req.body || {});
   res.json(feedback.submitHomework(id(req), body, actorOf(req)));

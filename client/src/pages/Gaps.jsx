@@ -84,7 +84,7 @@ function Briefing({ lessonId }) {
           <ul style={{ paddingLeft: 18 }}>{b.covered_recently.map((c, i) => <li key={i}><code>{c.exercise_id}</code> {label(c.category)} <Cites citations={c.citations} /></li>)}</ul>
         </details>
       )}
-      {b.domain_assessment && <p className="notice" style={{ marginTop: 8 }}>Domain assessment <strong>{b.domain_assessment.id}</strong> follows this lesson: {b.domain_assessment.description}</p>}
+      {b.domain_assessment && <p className="notice" style={{ marginTop: 8 }}>The module test follows this lesson: {b.domain_assessment.description}</p>}
       {b.pending_review > 0 && <p className="notice warn" style={{ marginTop: 8 }}>{b.pending_review} transcript matches are still unreviewed — <Link to="/intelligence">review them</Link> for a more accurate briefing.</p>}
     </Card>
   );
@@ -100,8 +100,8 @@ export default function Gaps() {
     <div>
       <div className="page-head">
         <div>
-          <h1>Learning Gaps & Next Lesson Briefing</h1>
-          <p className="muted">“Not evidenced” means no approved evidence in saved records — not proof that a topic was never taught.</p>
+          <h1>Next-lesson plan</h1>
+          <p className="lede">Built from saved records: what's left in this lesson, what carried over from earlier ones, and open homework. “Not shown yet” means no approved evidence, not proof it was never taught.</p>
         </div>
         <select value={lessonId} onChange={(e) => setParams(e.target.value ? { lesson: e.target.value } : {})} aria-label="Brief for lesson">
           <option value="">Next planned lesson</option>

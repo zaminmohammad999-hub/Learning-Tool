@@ -224,11 +224,17 @@ export function nextPlannedLessonId() {
 }
 
 export function calendarStatus(now = new Date()) {
+  const configured = calendarConfigured();
+  const lastSync = getSetting('calendar_last_sync') || null;
+  // Online (the website) has no calendar link: the PC syncs the calendar into the shared database, so the
+  // lesson dates are there anyway. Shown as "synced by the PC" instead of "not connected".
+  const syncedByPc = !configured && Boolean(lastSync);
   return {
-    configured: calendarConfigured(),
+    configured,
+    synced_by_pc: syncedByPc,
     keyword: calendarKeyword(),
-    last_sync: getSetting('calendar_last_sync') || null,
+    last_sync: lastSync,
     last_error: getSetting('calendar_last_error') || null,
-    upcoming: calendarConfigured() ? upcomingOccurrences(now) : [],
+    upcoming: configured || syncedByPc ? upcomingOccurrences(now) : [],
   };
 }

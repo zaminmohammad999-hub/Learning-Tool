@@ -10,6 +10,7 @@
     "test": "node --test --test-concurrency=1 \"test/*.test.js\"",
     "test:postgres": "node --env-file-if-exists=test/postgres.env --test --test-concurrency=4 \"test/*.test.js\"",
     "make-logins": "node src/cli/make-logins.js",
+    "read-between-lines": "node src/cli/read-between-lines.js",
     "copy-to-online": "node src/cli/copy-to-online.js"
   },
   "dependencies": {

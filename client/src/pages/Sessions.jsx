@@ -4,7 +4,7 @@ import { api } from '../api.js';
 import { useApi, useAction } from '../hooks.js';
 import { useAppContext } from '../App.jsx';
 import AnalysisReview from '../components/AnalysisReview.jsx';
-import { Badge, Card, Empty, ErrorBox, Field, Loading, label } from '../components/ui.jsx';
+import { Badge, Card, Empty, ErrorBox, Field, Loading, PageHead, fmtDay, label } from '../components/ui.jsx';
 
 const LANG = { ur: 'Urdu', en: 'English', unknown: 'unknown language' };
 
@@ -15,6 +15,12 @@ function TranslationBar({ t, ai, onDone }) {
   const { data: est } = useApi(needs || translated ? `/transcripts/${t.id}/translation-estimate` : null);
   const act = useAction();
   if (!needs && !translated) return null;
+  if (translated && !ai?.available)
+    return (
+      <p className="caption" style={{ margin: '4px 0' }}>
+        Translated from {LANG[t.language] || t.language} to English by Claude{t.translation_status === 'partial' ? ' (some lines kept in the original)' : ''}. Search and citations use the English.
+      </p>
+    );
   return (
     <div className={`notice ${needs ? 'warn' : ''}`} style={{ margin: '8px 0', fontSize: '0.88rem' }}>
       <div className="row between">
@@ -108,9 +114,10 @@ function TranscriptPanel({ transcriptId, onChanged }) {
   if (error) return <ErrorBox error={error} retry={reload} />;
   const lines = t.segments.filter((s) => !filter || s.text.toLowerCase().includes(filter.toLowerCase()));
 
+  const hasUrdu = t.segments.some((s) => s.source_text);
   return (
     <Card
-      title={`Transcript #${t.id}${t.filename ? ` — ${t.filename}` : ''}`}
+      title="Transcript"
       actions={
         <button
           className="btn small danger"
@@ -126,22 +133,21 @@ function TranscriptPanel({ transcriptId, onChanged }) {
         </button>
       }
     >
-      <p className="faint" style={{ fontSize: '0.85rem' }}>
-        {t.segment_count} lines · {t.char_count.toLocaleString()} characters · format {t.format} · imported {t.created_at.slice(0, 10)} · original preserved (checksum <code>{t.checksum.slice(0, 12)}…</code>)
+      <p className="caption" style={{ marginTop: -6 }} title={`checksum ${t.checksum}`}>
+        {t.segment_count} lines · {t.filename || `transcript ${t.id}`} · imported {t.created_at.slice(0, 10)} · the original file is kept unchanged
       </p>
-      <AutoApplyBar t={t} onDone={async () => { await reload(); onChanged?.(); }} />
       <TranslationBar t={t} ai={health?.ai} onDone={async (r) => { await reload(); if (r?.analysis_id) setAnalysisId(r.analysis_id); onChanged?.(); }} />
-      <details>
-        <summary>Full stored transcript</summary>
-        <div className="row" style={{ margin: '8px 0' }}>
-          <input type="search" placeholder="Filter lines" value={filter} onChange={(e) => setFilter(e.target.value)} style={{ flex: 1, minWidth: 160 }} />
-          {t.segments.some((s) => s.source_text) && (
-            <label className="row" style={{ fontSize: '0.85rem' }}>
-              <input type="checkbox" checked={showOriginal} onChange={(e) => setShowOriginal(e.target.checked)} /> Show original (Urdu) beside English
-            </label>
-          )}
-        </div>
-        <div className="transcript-view">
+      <div className="row" style={{ margin: '12px 0 8px' }}>
+        <input type="search" placeholder="Filter lines" aria-label="Filter lines" value={filter} onChange={(e) => setFilter(e.target.value)} style={{ flex: 1, minWidth: 160 }} />
+        {hasUrdu && (
+          <label className="row" style={{ fontSize: 14, minHeight: 44, alignItems: 'center', gap: 8, fontWeight: 500 }}>
+            <input type="checkbox" checked={showOriginal} onChange={(e) => setShowOriginal(e.target.checked)} style={{ width: 18, height: 18, marginTop: 0 }} /> Show Urdu beside English
+          </label>
+        )}
+      </div>
+      <details open>
+        <summary className="sub">Full transcript</summary>
+        <div className="transcript-view" style={{ marginTop: 8 }}>
           {lines.map((s) => (
             <div key={s.seq} className="line">
               <span className="faint mono">{s.timecode || `#${s.seq}`}</span>
@@ -157,23 +163,27 @@ function TranscriptPanel({ transcriptId, onChanged }) {
         </div>
       </details>
       <hr />
+      <h2>What Claude found</h2>
+      <AutoApplyBar t={t} onDone={async () => { await reload(); onChanged?.(); }} />
       <div className="row between">
-        <div className="row">
-          <strong>Analysis versions</strong>
+        <div className="row" style={{ gap: 6 }}>
           {t.analyses.map((a) => (
-            <button key={a.id} className="btn small" style={{ borderColor: a.id === analysisId ? 'var(--accent)' : undefined }} onClick={() => setAnalysisId(a.id)}>
-              v{a.version} · {a.method === 'claude' ? 'Claude' : 'rule-based'} {a.status !== 'completed' && `(${a.status})`}
+            <button key={a.id} className={`btn small ${a.id === analysisId ? 'primary' : ''}`} onClick={() => setAnalysisId(a.id)}>
+              {a.method === 'claude' ? 'Claude' : 'Keyword matcher'} · {new Date(a.created_at).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}
+              {a.status !== 'completed' && ` (${a.status})`}
             </button>
           ))}
           {!t.analyses.length && <span className="faint">Not analysed yet.</span>}
         </div>
-        <div className="row">
-          <button className="btn small" disabled={act.busy} onClick={() => act.run(async () => { const a = await api.post(`/transcripts/${t.id}/analyse`, { method: 'rule_based' }); await reload(); setAnalysisId(a.id); })}>
-            Re-analyse (rule-based)
+        <div className="row" style={{ gap: 6 }}>
+          <button className="btn small quiet" disabled={act.busy} onClick={() => act.run(async () => { const a = await api.post(`/transcripts/${t.id}/analyse`, { method: 'rule_based' }); await reload(); setAnalysisId(a.id); })}>
+            Run keyword matcher
           </button>
-          <button className="btn small" disabled={act.busy || !health?.ai?.available} title={health?.ai?.reason || ''} onClick={() => act.run(async () => { const a = await api.post(`/transcripts/${t.id}/analyse`, { method: 'claude' }); await reload(); setAnalysisId(a.id); })}>
-            Analyse with Claude
-          </button>
+          {health?.ai?.available && (
+            <button className="btn small" disabled={act.busy} onClick={() => act.run(async () => { const a = await api.post(`/transcripts/${t.id}/analyse`, { method: 'claude' }); await reload(); setAnalysisId(a.id); })}>
+              Analyse with Claude
+            </button>
+          )}
         </div>
       </div>
       {act.busy && <Loading what="Working" />}
@@ -222,19 +232,20 @@ function SessionDetail({ id, onChanged }) {
   const refresh = () => { reload(); onChanged(); };
 
   return (
-    <div className="stack">
-      <Card
-        title={`Session ${s.session_date}${s.title ? ` — ${s.title}` : ''}`}
-        actions={
-          <>
-            <Link className="btn small" to="/gaps">Next lesson briefing</Link>
-            <Link className="btn small" to={`/feedback?session=${s.id}`}>+ Feedback</Link>
-            <button className="btn small danger" onClick={() => window.confirm('Delete this session and all of its transcripts and analyses?') && act.run(async () => { await api.del(`/sessions/${s.id}`); onChanged(); navigate('/sessions'); })}>
-              Delete
-            </button>
-          </>
-        }
-      >
+    <div className="stack" style={{ gap: 16 }}>
+      <section className="card">
+        <div className="eyebrow">Recording · {fmtDay(s.session_date)}</div>
+        <h1 style={{ margin: '4px 0 6px' }}>
+          {s.lesson_ids.length
+            ? s.lesson_ids.map((id) => lessons.find((l) => l.id === id)).filter(Boolean).map((l) => `Lesson ${l.number} · ${l.title}`).join(', ') || s.title
+            : s.title || 'Recording'}
+        </h1>
+        <div className="sub">
+          {[s.duration_minutes ? `${s.duration_minutes} min` : null, s.tutor ? `with ${s.tutor}` : null, s.title].filter(Boolean).join(' · ')}
+        </div>
+        <details style={{ marginTop: 12 }}>
+          <summary className="sub">Edit recording details</summary>
+          <div style={{ marginTop: 12 }}>
         <div className="grid cols-4">
           <Field label="Date"><input type="date" value={form.session_date} onChange={(e) => setForm({ ...form, session_date: e.target.value })} /></Field>
           <Field label="Duration (min)"><input type="number" value={form.duration_minutes} onChange={(e) => setForm({ ...form, duration_minutes: e.target.value })} /></Field>
@@ -252,11 +263,17 @@ function SessionDetail({ id, onChanged }) {
         </Field>
         <div className="row" style={{ marginTop: 8 }}>
           <button className="btn primary" disabled={act.busy} onClick={() => act.run(async () => { await api.patch(`/sessions/${s.id}`, { ...form, duration_minutes: form.duration_minutes ? Number(form.duration_minutes) : null }); refresh(); })}>
-            Save session
+            Save
+          </button>
+          <Link className="btn quiet" to={`/feedback?session=${s.id}`}>+ Feedback</Link>
+          <button className="btn small danger" style={{ marginLeft: 'auto' }} onClick={() => window.confirm('Delete this recording and all of its transcripts and analyses?') && act.run(async () => { await api.del(`/sessions/${s.id}`); onChanged(); navigate('/sessions'); })}>
+            Delete recording
           </button>
           <ErrorBox error={act.error} />
         </div>
-      </Card>
+          </div>
+        </details>
+      </section>
 
       {s.transcripts.length ? s.transcripts.map((t) => <TranscriptPanel key={t.id} transcriptId={t.id} onChanged={refresh} />) : <Empty>No transcript stored for this session.</Empty>}
       <AddTranscriptToSession sessionId={s.id} onSaved={refresh} />
@@ -265,7 +282,7 @@ function SessionDetail({ id, onChanged }) {
         <Card title="Matched evidence (approved)">
           {s.evidence.length ? (
             <ul style={{ paddingLeft: 18, margin: 0, fontSize: '0.9rem' }}>
-              {s.evidence.map((e) => <li key={e.id}><code>{e.exercise_id}</code> <Badge status={e.category} /> {e.description}</li>)}
+              {s.evidence.map((e) => <li key={e.id} title={e.exercise_id}><Badge status={e.category} /> {e.description}</li>)}
             </ul>
           ) : (
             <p className="faint">No approved evidence yet.</p>
@@ -296,44 +313,48 @@ function SessionDetail({ id, onChanged }) {
 export default function Sessions() {
   const { sessionId } = useParams();
   const { data, error, loading, reload } = useApi('/sessions');
-  if (loading && !data) return <Loading what="Loading sessions" />;
+  const { data: schedule } = useApi('/schedule');
+  if (loading && !data) return <Loading what="Loading recordings" />;
   if (error) return <ErrorBox error={error} retry={reload} />;
+  const lessons = schedule ? schedule.flatMap((w) => w.lessons) : [];
+  const lessonText = (ids) =>
+    ids.map((id) => lessons.find((l) => l.id === id)).filter(Boolean).map((l) => `L${l.number} ${l.title}`).join(', ') || ids.join(', ') || '—';
+  const status = (s) => (s.pending_matches ? <Badge tone="warn">! {s.pending_matches} to check</Badge> : <Badge tone="good">✓ {s.approved_evidence} confirmed</Badge>);
   return (
     <div>
-      <div className="page-head">
-        <div>
-          <h1>Session History</h1>
-          <p className="muted">Every stored session with its full original transcript, analysis versions, approvals and outcomes. Export/import lives in <Link to="/settings">Settings & Data</Link>.</p>
-        </div>
-      </div>
+      <PageHead title="Recordings" lede="Every lesson recording, translated from Urdu to English, with what Claude found in it." />
       <div className={sessionId ? 'grid split' : ''}>
-        <Card title={`${data.length} session(s)`}>
+        <section className="card" style={{ padding: sessionId ? 8 : 20 }}>
           {!data.length ? (
-            <Empty>No sessions yet. Add one by pasting a transcript in Tutor Intelligence.</Empty>
+            <Empty>No recordings yet. Lessons recorded with Hearsay appear here automatically.</Empty>
+          ) : sessionId ? (
+            <nav className="lesson-list" style={{ position: 'static', maxHeight: 'none' }} aria-label="Recordings">
+              {data.map((s) => (
+                <Link key={s.id} to={`/sessions/${s.id}`} className="lesson-item" style={{ gridTemplateColumns: 'minmax(0,1fr) auto' }} aria-current={String(s.id) === sessionId ? 'page' : undefined}>
+                  <span className="t">{lessonText(s.lesson_ids)}</span>
+                  <span className="m">{fmtDay(s.session_date)}</span>
+                </Link>
+              ))}
+            </nav>
           ) : (
             <div className="table-wrap">
               <table>
-                <thead><tr><th>Date</th><th>Lessons</th>{!sessionId && <><th>Tutor</th><th>Duration</th><th>Transcripts</th><th>Review</th></>}</tr></thead>
+                <thead><tr><th>When</th><th>Lesson</th><th>Length</th><th>With</th><th>Status</th></tr></thead>
                 <tbody>
                   {data.map((s) => (
-                    <tr key={s.id} style={{ background: String(s.id) === sessionId ? 'var(--surface-2)' : undefined }}>
-                      <td><Link to={`/sessions/${s.id}`}>{s.session_date}</Link><div className="faint" style={{ fontSize: '0.8rem' }}>{s.title}</div></td>
-                      <td>{s.lesson_ids.join(', ') || '—'}</td>
-                      {!sessionId && (
-                        <>
-                          <td>{s.tutor || '—'}</td>
-                          <td>{s.duration_minutes ? `${s.duration_minutes} min` : '—'}</td>
-                          <td>{s.transcript_count}</td>
-                          <td>{s.pending_matches ? <Badge status="pending">{s.pending_matches} pending</Badge> : <span className="faint">{s.approved_evidence} approved</span>}</td>
-                        </>
-                      )}
+                    <tr key={s.id}>
+                      <td><Link to={`/sessions/${s.id}`} style={{ fontWeight: 600 }}>{fmtDay(s.session_date)}</Link><div className="caption">{s.title}</div></td>
+                      <td>{lessonText(s.lesson_ids)}</td>
+                      <td>{s.duration_minutes ? `${s.duration_minutes} min` : '—'}</td>
+                      <td>{s.tutor || '—'}</td>
+                      <td>{status(s)}</td>
                     </tr>
                   ))}
                 </tbody>
               </table>
             </div>
           )}
-        </Card>
+        </section>
         {sessionId && <SessionDetail key={sessionId} id={Number(sessionId)} onChanged={reload} />}
       </div>
     </div>

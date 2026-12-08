@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { api } from '../api.js';
 import { useApi, useAction } from '../hooks.js';
 import AnalysisReview from '../components/AnalysisReview.jsx';
-import { Card, Empty, ErrorBox, Loading } from '../components/ui.jsx';
+import { LessonPlan } from './Schedule.jsx';
+import { Badge, Card, Empty, ErrorBox, Loading, PageHead } from '../components/ui.jsx';
 
 function Bullets({ title, items }) {
   if (!items?.length) return null;
@@ -21,22 +23,34 @@ function Bullets({ title, items }) {
 const when = (iso) => (iso ? new Date(iso).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' }) : '');
 
 /** "Review lesson": covered vs the lesson's objectives, missed, next steps, and how to run and organise. */
-function LessonReviewCard({ lesson, names, ai }) {
+function LessonReviewCard({ lesson, names, ai, picker }) {
   const { data, reload } = useApi(`/insights/${lesson.id}`);
   const act = useAction();
   const r = data?.review;
   return (
     <Card
-      title={`Lesson ${lesson.number}: ${lesson.title}`}
+      title={`Lesson ${lesson.number} review`}
       actions={
-        <button className="btn primary" disabled={act.busy || !ai?.available} title={ai?.available ? '' : ai?.reason} onClick={() => act.run(async () => { await api.post(`/insights/${lesson.id}/review`); await reload(); })}>
-          {act.busy ? 'Reviewing…' : r ? 'Review lesson again' : 'Review lesson'}
-        </button>
+        <>
+          {picker}
+          {ai?.available && (
+            <button className="btn" disabled={act.busy} onClick={() => act.run(async () => { await api.post(`/insights/${lesson.id}/review`); await reload(); })}>
+              {act.busy ? 'Reviewing…' : r ? 'Review again' : 'Review lesson'}
+            </button>
+          )}
+        </>
       }
     >
       <ErrorBox error={act.error} />
       {!r ? (
-        <p className="faint" style={{ margin: 0 }}>Click <strong>Review lesson</strong> for a short summary of what was covered against this lesson's objectives, what was missed, and what to do next.</p>
+        ai?.available ? (
+          <p className="sub" style={{ margin: 0 }}>Click <strong>Review lesson</strong> for a short summary of what was covered against this lesson's objectives, what was missed, and what to do next.</p>
+        ) : (
+          <p className="sub" style={{ margin: 0 }}>
+            No Claude review for this lesson yet. Reviews run with Claude on {names.learner}'s PC after each lesson; the lesson's objective scores are on its Lessons page.{' '}
+            <Link to={`/schedule/${lesson.id}?tab=review`}>Open Lesson {lesson.number}</Link>
+          </p>
+        )
       ) : (
         <div className="stack">
           <div className="grid cols-3">
@@ -65,23 +79,25 @@ function NextLessonCard({ lesson, names, ai }) {
   const f = data?.format;
   return (
     <Card
-      title={`Next lesson: Lesson ${lesson.number}: ${lesson.title}`}
+      title={`Next lesson: Lesson ${lesson.number} · ${lesson.title}`}
       actions={
-        <button
-          className="btn primary"
-          disabled={act.busy || !ai?.available}
-          title={ai?.available ? '' : ai?.reason}
-          onClick={() => act.run(async () => { const r = await api.post(`/insights/${lesson.id}/format`); setMinutes(r.minutes); await reload(); })}
-        >
-          {act.busy ? 'Planning…' : f ? 'Possible format again' : 'Possible format'}
-        </button>
+        ai?.available && (
+          <button
+            className="btn"
+            disabled={act.busy}
+            onClick={() => act.run(async () => { const r = await api.post(`/insights/${lesson.id}/format`); setMinutes(r.minutes); await reload(); })}
+          >
+            {act.busy ? 'Planning…' : f ? 'Possible format again' : 'Possible format'}
+          </button>
+        )
       }
     >
       <ErrorBox error={act.error} />
       {!f ? (
-        <p className="faint" style={{ margin: 0 }}>
-          Click <strong>Possible format</strong> for a suggested plan {names.tutor} can use: the exercises and explanations for this lesson, with timings, building on what happened so far.
-        </p>
+        <LessonPlan
+          lessonId={lesson.id}
+          footnote={ai?.available ? "Built from saved records. 'Possible format' adds timings and explanations from Claude." : "Built from saved records. With Claude on, 'Possible format' adds timings and explanations."}
+        />
       ) : (
         <div className="stack">
           <p style={{ margin: 0 }}><strong>Goal:</strong> {f.goal}</p>
@@ -126,12 +142,13 @@ function NextLessonCard({ lesson, names, ai }) {
 /** Findings Claude was unsure about (everything else is filled in automatically). */
 function NeedsCheck() {
   const { data, reload } = useApi('/review/pending');
-  if (!data?.length) return null;
+  const n = (data || []).reduce((sum, a) => sum + a.matches.filter((m) => m.review_status === 'pending').length, 0);
+  if (!n) return null;
   return (
-    <Card title={`Needs your check (${data.reduce((n, a) => n + a.matches.filter((m) => m.review_status === 'pending').length, 0)})`}>
-      <p className="faint" style={{ marginTop: 0, fontSize: '0.85rem' }}>Claude was unsure about these, so they were not filled in automatically.</p>
+    <Card title={`Claude wasn't sure about ${n} thing${n === 1 ? '' : 's'}`} actions={<Badge tone="warn">Needs your decision</Badge>}>
+      <p className="sub" style={{ marginTop: -4 }}>Everything else from this lesson was filled in automatically. Decide on these and they count too.</p>
       {data.map((a) => (
-        <AnalysisReview key={a.id} analysis={a} onDecided={reload} />
+        <AnalysisReview key={a.id} analysis={a} onDecided={reload} onlyPending showHeader={false} />
       ))}
     </Card>
   );
@@ -152,30 +169,26 @@ export default function Intelligence() {
   const lesson = lessons.find((l) => l.id === selected);
   const next = lesson ? lessons.find((l) => l.number > lesson.number && l.status === 'planned') : lessons.find((l) => l.status === 'planned');
 
+  const picker = recorded.length > 1 && (
+    <label className="row" style={{ fontSize: 13, gap: 6, color: 'var(--text-2)' }}>
+      Lesson
+      <select value={selected || ''} onChange={(e) => setSelected(e.target.value)}>
+        {recorded.map((l) => (
+          <option key={l.id} value={l.id}>
+            L{l.number} · {l.title}
+          </option>
+        ))}
+      </select>
+    </label>
+  );
+
   return (
     <div>
-      <div className="page-head">
-        <div>
-          <h1>Tutor Intelligence</h1>
-          <p className="muted">A short review of each recorded lesson, and a suggested format for the next one.</p>
-        </div>
-        {recorded.length > 0 && (
-          <label className="row" style={{ fontSize: '0.9rem' }}>
-            Lesson
-            <select value={selected || ''} onChange={(e) => setSelected(e.target.value)}>
-              {recorded.map((l) => (
-                <option key={l.id} value={l.id}>
-                  L{l.number} · {l.title}
-                </option>
-              ))}
-            </select>
-          </label>
-        )}
-      </div>
-      <div className="stack">
-        {lesson ? <LessonReviewCard key={lesson.id} lesson={lesson} names={names} ai={settings.ai} /> : <Empty>No recorded lessons yet. Lessons recorded with Hearsay appear here automatically.</Empty>}
-        {next && <NextLessonCard key={next.id} lesson={next} names={names} ai={settings.ai} />}
+      <PageHead title="Review & plan" lede="What Claude found in each recorded lesson, what it wasn't sure about, and a plan for the next one." />
+      <div className="stack" style={{ gap: 16 }}>
         <NeedsCheck />
+        {lesson ? <LessonReviewCard key={lesson.id} lesson={lesson} names={names} ai={settings.ai} picker={picker} /> : <Empty>No recorded lessons yet. Lessons recorded with Hearsay appear here automatically.</Empty>}
+        {next && <NextLessonCard key={next.id} lesson={next} names={names} ai={settings.ai} />}
       </div>
     </div>
   );

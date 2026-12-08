@@ -36,6 +36,7 @@ const USER_TABLES = [
   ['competency_verifications', null],
   ['tutor_feedback', null],
   ['homework', null],
+  ['lesson_assessments', null],
   ['chat_messages', null],
   ['audit_log', null],
 ];
